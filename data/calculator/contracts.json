@@ -1575,8 +1575,8 @@
           "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00046/EIN00046_03-02-2026.pdf#page=8"
         },
         {
-          "title": "2025 federal Schedule A and state and local tax deduction",
-          "url": "https://www.irs.gov/instructions/i1040sca"
+          "title": "2025 federal Schedule A instructions for state and local taxes",
+          "url": "https://www.irs.gov/pub/irs-prior/i1040sca--2025.pdf"
         }
       ]
     },
@@ -1972,7 +1972,7 @@
         }
       ],
       "notes": [
-        "This estimate covers Wisconsin residents who owned and occupied their primary home throughout 2025. Use the homeowner calculation if you do not claim the veterans and surviving spouses property tax credit.",
+        "This estimate covers Wisconsin residents who owned and occupied their primary home throughout 2025. The estimate excludes claims for the veterans and surviving spouses property tax credit.",
         "We apply the statutory 12% rate. For example, $1,000 of eligible tax gives $120 at that rate and $122 in Wisconsin's Form 1 table."
       ],
       "resultLabel": "Statutory credit before the income tax limit",
@@ -2190,7 +2190,7 @@
         "This estimate covers full-year Hawaii residents filing singly who enter only eligible real estate taxes on Worksheet A-2 for one nonbusiness home. Use the Hawaii instructions to determine whether you qualify for itemized deductions."
       ],
       "resultLabel": "Real estate taxes in Hawaii’s itemized tax deduction",
-      "resultNote": "The result is the real estate tax component on Form N-11 line 21b. Hawaii applies any overall limit on itemized deductions later.",
+      "resultNote": "This estimate covers the real estate tax component of Form N-11 line 21b. Hawaii applies any overall limit on itemized deductions later.",
       "sourceEvidence": {
         "packageVersion": "2.2.2",
         "file": "variables/gov/states/hi/tax/income/deductions/itemized/hi_salt_deduction.py",
@@ -2299,10 +2299,10 @@
       ],
       "notes": [
         "This estimate covers a full-year Iowa resident filing single who chooses to itemize on their federal return and has qualifying real estate taxes as their sole federal itemized deduction.",
-        "The result is the amount included in itemized deductions. Your filing choices and tax rate affect any change in your tax liability."
+        "Your filing choices and tax rate affect any change in your tax liability."
       ],
       "resultLabel": "Real estate taxes included in Iowa itemized deductions",
-      "resultNote": "Line 1d carries the allowed federal itemized deduction from Form 1040 line 12e. The deduction is already reflected in federal taxable income on line 2.",
+      "resultNote": "Iowa uses the federal itemized deduction from Form 1040 line 12e on IA 1040 line 1d. Iowa starts from federal taxable income on line 2, which already reflects that deduction.",
       "sourceEvidence": {
         "packageVersion": "2.2.2",
         "file": "variables/gov/states/ia/tax/income/including_married_filing_separately/deductions/ia_itemized_deductions_unit.py",
@@ -2360,10 +2360,10 @@
       ],
       "notes": [
         "This estimate covers a full-year New Mexico resident filing single who chooses to itemize on their federal return and has qualifying real estate taxes as their sole federal itemized deduction.",
-        "The result is the amount included in itemized deductions. Your filing choices and tax rate affect any change in your tax liability."
+        "Your filing choices and tax rate affect any change in your tax liability."
       ],
       "resultLabel": "Real estate taxes included in New Mexico itemized deductions",
-      "resultNote": "PIT-1 line 12 carries the allowed federal itemized deduction. With no income or sales taxes on Schedule A line 5a, the line 10 add-back is zero.",
+      "resultNote": "New Mexico uses the allowed federal itemized deduction on PIT-1 line 12. In this scenario, zero income or sales tax on Schedule A line 5a produces a zero add-back on PIT-1 line 10.",
       "sourceEvidence": {
         "packageVersion": "2.2.2",
         "file": "variables/gov/states/nm/tax/income/deductions/nm_itemized_deductions.py",
@@ -2433,7 +2433,7 @@
         "Colorado adds back the state income tax included in your federal deduction using its worksheet. The estimate includes the remaining real estate tax deduction within the federal limit."
       ],
       "resultLabel": "Real estate taxes in the federal deduction used by Colorado",
-      "resultNote": "Colorado starts with federal taxable income. This amount is the real estate tax portion of the itemized deduction used to compute that starting amount.",
+      "resultNote": "Colorado starts with federal taxable income. The estimate shows the portion of the itemized deduction for real estate taxes that enters the federal taxable income calculation.",
       "sources": [
         {
           "title": "2025 Colorado DR 0104 and DR 0104AD instructions",
@@ -2444,7 +2444,7 @@
           "url": "https://tax.colorado.gov/income-tax-topics-state-income-tax-addback"
         },
         {
-          "title": "2025 federal Schedule A",
+          "title": "2025 federal Schedule A instructions",
           "url": "https://www.irs.gov/pub/irs-prior/i1040sca--2025.pdf"
         },
         {

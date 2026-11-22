@@ -43,9 +43,8 @@ export default function Methods() {
           </p>
         </section>
         <div className="draft-note">
-          <strong>No national household calculations.</strong> The report
-          describes program rules and matching model declarations. It contains
-          no validated national household benefit estimates.
+          The calculator estimates amounts for specific households. National
+          totals fall outside the study’s scope.
         </div>
         <section>
           <h2>Research scope</h2>
@@ -86,8 +85,9 @@ export default function Methods() {
             jurisdictions. Enter qualified expenses and any requested tax-form
             amounts. Each program lists the other qualifications it assumes.
             Income tax deductions reduce taxable income. Assessed value
-            exemptions reduce the value subject to property tax. California’s
-            renter credit estimate precedes the income tax liability limit.
+            exemptions reduce the value subject to property tax. The calculator
+            estimates California’s renter credit and Wisconsin’s school property
+            tax credit before applying their income tax liability limits.
           </p>
           <p>
             Connecticut calculations cover qualified primary-residence taxes
@@ -214,10 +214,6 @@ export default function Methods() {
                     <td>Implementation or mapping gap</td>
                     <td>{missing.length}</td>
                   </tr>
-                  <tr>
-                    <td>National household-calculation validation</td>
-                    <td>No validated national estimates</td>
-                  </tr>
                 </tbody>
               </table>
               <p className="small-note">
@@ -303,9 +299,6 @@ export default function Methods() {
             <li>
               The report does not calculate how program interactions, parcel
               details or local levies affect household amounts.
-            </li>
-            <li>
-              The report provides no validated national household calculations.
             </li>
           </ul>
         </section>
