@@ -234,8 +234,10 @@ const candidateClient = createPolicyEngineApiClient({
   baseUrl: "/__candidate",
 });
 const answers = new Map<string, CalculatorResponse>();
-let requestedAt: number[] = [];
-let retryAfter = 0;
+const limits = {
+  candidate: { requestedAt: [] as number[], retryAfter: 0 },
+  dashboard: { requestedAt: [] as number[], retryAfter: 0 },
+};
 
 function calculationSignal(signal?: AbortSignal) {
   const timeout = AbortSignal.timeout(120_000);
@@ -290,10 +292,11 @@ export async function calculateProgram(
   const cached = answers.get(key);
   if (cached) return cached;
   const now = Date.now();
-  requestedAt = requestedAt.filter((time) => now - time < 60_000);
-  if (now < retryAfter || requestedAt.length >= 15)
+  const limit = limits[candidate ? "candidate" : "dashboard"];
+  limit.requestedAt = limit.requestedAt.filter((time) => now - time < 60_000);
+  if (now < limit.retryAfter || limit.requestedAt.length >= 15)
     throw new Error("rate-limit");
-  requestedAt.push(now);
+  limit.requestedAt.push(now);
   // One call per explicit action, no automatic retries or per-keystroke requests.
   const request = calculationSignal(signal);
   try {
@@ -313,13 +316,13 @@ export async function calculateProgram(
     if (request.timeout.aborted) throw new Error("timeout");
     if (error instanceof PolicyEngineApiError) {
       if (error.status === 429) {
-        retryAfter =
+        limit.retryAfter =
           Date.now() + Math.max(60, error.retryAfterSeconds ?? 60) * 1000;
         throw new Error("rate-limit");
       }
       if (error.status === null) {
         // Cross-origin firewall failures can be indistinguishable from a network error.
-        retryAfter = Date.now() + 60_000;
+        limit.retryAfter = Date.now() + 60_000;
         throw new Error("network");
       }
       throw new Error("service-unavailable");

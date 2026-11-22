@@ -363,6 +363,27 @@ describe("calculation result integrity", () => {
 });
 
 describe("official dashboard API transport", () => {
+  it("keeps a candidate network failure and its retry window local", async () => {
+    vi.stubGlobal("window", {
+      location: { protocol: "http:", hostname: "localhost" },
+    });
+    const candidate = { ...TRANSPORT_PROGRAM, runtime: "candidate" } as const;
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(
+      adapter.calculateProgram(candidate, TRANSPORT_VALUES),
+    ).rejects.toThrow("network");
+    await expect(
+      adapter.calculateProgram(candidate, TRANSPORT_VALUES),
+    ).rejects.toThrow("rate-limit");
+    await expect(
+      adapter.calculateProgram(TRANSPORT_PROGRAM, TRANSPORT_VALUES),
+    ).resolves.toMatchObject({ value: 123.45 });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/__candidate/api/household/calculate",
+      "https://www.policyengine.org/api/household/calculate",
+    ]);
+  });
+
   it("uses the official client and dashboard route with the complete household, without cookies or policy arithmetic", async () => {
     await expect(
       adapter.calculateProgram(TRANSPORT_PROGRAM, TRANSPORT_VALUES),

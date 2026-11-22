@@ -10,6 +10,10 @@ from serve_export import ExportHandler
 
 
 class CandidateExportHandler(ExportHandler):
+    def __init__(self, *args, engine_port, **kwargs):
+        self.engine_port = engine_port
+        super().__init__(*args, **kwargs)
+
     def do_POST(self):
         port = self.server.server_address[1]
         local_hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
@@ -22,9 +26,11 @@ class CandidateExportHandler(ExportHandler):
         ):
             self.send_error(404)
             return
-        length = self.headers.get("Content-Length", "")
+        lengths = self.headers.get_all("Content-Length", [])
+        length = lengths[0] if len(lengths) == 1 else ""
         if (
             self.headers.get_content_type() != "application/json"
+            or self.headers.get("Transfer-Encoding")
             or not length.isascii()
             or not length.isdecimal()
             or len(length) > 5
@@ -34,7 +40,7 @@ class CandidateExportHandler(ExportHandler):
             return
 
         self.connection.settimeout(15)
-        engine = HTTPConnection("127.0.0.1", 3090, timeout=110)
+        engine = HTTPConnection("127.0.0.1", self.engine_port, timeout=110)
         try:
             request = self.rfile.read(int(length))
             if len(request) != int(length):
@@ -65,8 +71,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Candidate static export")
     parser.add_argument("--port", type=int, default=3085)
+    parser.add_argument("--engine-port", type=int, default=3090)
     args = parser.parse_args()
     if not (args.directory / "calculator" / "index.html").is_file():
         parser.error("Provide a built calculator export")
-    handler = partial(CandidateExportHandler, directory=str(args.directory.resolve()))
+    handler = partial(
+        CandidateExportHandler,
+        directory=str(args.directory.resolve()),
+        engine_port=args.engine_port,
+    )
     ThreadingHTTPServer(("127.0.0.1", args.port), handler).serve_forever()

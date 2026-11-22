@@ -1,7 +1,6 @@
 """Loopback preview for four pinned 2025 PolicyEngine-US household rules."""
 
 import argparse
-import hashlib
 import importlib.metadata
 import inspect
 import json
@@ -12,8 +11,19 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-DIRECTORY = Path(os.environ["PROPERTY_TAX_CANDIDATE_DIR"]).resolve()
-MODEL_SOURCE = DIRECTORY / "model-source"
+from assemble_model import (
+    COUNTRY_SOURCE_SHA256,
+    OVERLAYS,
+    PINNED_PROVENANCE,
+    country_file_hashes,
+    country_source_digest,
+    is_overlay_model_file,
+    sha256,
+)
+
+CONTRACTS = (
+    Path(__file__).resolve().parents[2] / "data/calculator/candidates/contracts.json"
+)
 LOGGER = logging.getLogger(__name__)
 YEAR = "2025"
 SAFE_JSON_INTEGER = 2**53 - 1
@@ -32,40 +42,12 @@ FIXED = {
     "filing_status": ("tax_unit", "SINGLE"),
     "cohabitating_spouses": ("tax_unit", False),
 }
-STATE_INPUTS = {
-    "MN": {
-        "real_estate_taxes": ("person", 0, SAFE_JSON_INTEGER),
-        "mn_personal_property_taxes": ("person", 0, 0),
-    },
-    "RI": {
-        "age": ("person", 65, 120),
-        "real_estate_taxes": ("person", 0, SAFE_JSON_INTEGER),
-        "rent": ("person", 0, 0),
-        "ri_property_tax_household_income": ("tax_unit", 0, SAFE_JSON_INTEGER),
-    },
-    "VT": {
-        "county": ("household", ("ADDISON_COUNTY_VT", "CHITTENDEN_COUNTY_VT")),
-        "vt_renter_credit_income": ("tax_unit", 0, SAFE_JSON_INTEGER),
-        "vt_renter_credit_months_rented": ("tax_unit", 0, 12),
-        "vt_renter_credit_domicile_status": (
-            "tax_unit",
-            ("FULL_YEAR", "NOT_FULL_YEAR"),
-        ),
-        "rent": ("person", 0, SAFE_JSON_INTEGER),
-        "claimed_as_dependent_on_another_return": ("person",),
-        "housing_assistance": ("spm_unit", 0, 0),
-    },
-    "WA": {
-        "wa_pte_assessment_year_age": ("person", 18, 120),
-        "wa_pte_owner_occupant": ("tax_unit",),
-        "wa_pte_reported_combined_disposable_income": (
-            "tax_unit",
-            -SAFE_JSON_INTEGER,
-            SAFE_JSON_INTEGER,
-        ),
-        "wa_pte_assessor_approved_value": ("tax_unit", 0, SAFE_JSON_INTEGER),
-        "county_fips": ("household",),
-    },
+INPUT_TYPES = {
+    "boolean": {"bool"},
+    "integer": {"int"},
+    "money": {"float"},
+    "number": {"float"},
+    "select": {"Enum", "str"},
 }
 STATE_OUTPUTS = {
     "MN": {"mn_property_tax_deduction": float},
@@ -82,29 +64,102 @@ class InvalidHousehold(ValueError):
     """The request is outside the four candidate contracts."""
 
 
-def load_model():
-    provenance = json.loads((DIRECTORY / "model-source-provenance.json").read_text())
+def verify_source(provenance, model_source):
+    if any(provenance.get(key) != value for key, value in PINNED_PROVENANCE.items()):
+        raise RuntimeError("Candidate provenance differs from the pinned model")
+    file_hashes = country_file_hashes(model_source)
+    if (
+        provenance.get("countrySourceSha256") != COUNTRY_SOURCE_SHA256
+        or country_source_digest(file_hashes) != COUNTRY_SOURCE_SHA256
+    ):
+        raise RuntimeError("Candidate country source differs from the pinned digest")
+    for path, evidence in provenance["overlayFiles"].items():
+        if (
+            not any(
+                evidence["revision"] == revision and is_overlay_model_file(path, state)
+                for state, revision in OVERLAYS.items()
+            )
+            or evidence["status"] not in {"A", "M"}
+            or file_hashes.get(path) != evidence["sha256"]
+        ):
+            raise RuntimeError(f"Candidate overlay evidence differs at {path}")
+    return file_hashes
+
+
+def contract_inputs(contracts):
+    inputs_by_state = {}
+    for contract in contracts:
+        state = contract["state"]
+        extra = contract.get("supplementalOutputs", [])
+        outputs = {contract["modelVariable"], *(item["variable"] for item in extra)}
+        if (
+            state in inputs_by_state
+            or state not in STATE_OUTPUTS
+            or contract["year"] != int(YEAR)
+            or contract["entity"] != "tax_unit"
+            or any(item["entity"] != "tax_unit" for item in extra)
+            or outputs != STATE_OUTPUTS[state].keys()
+        ):
+            raise RuntimeError(f"Unexpected candidate contract for {state}")
+        fields = {field["variable"]: field for field in contract["inputs"]}
+        if len(fields) != len(contract["inputs"]) or fields.keys() & (
+            FIXED.keys() | outputs | {"state_code"}
+        ):
+            raise RuntimeError(f"Duplicate or reserved candidate input for {state}")
+        inputs_by_state[state] = fields
+    if inputs_by_state.keys() != STATE_OUTPUTS.keys():
+        raise RuntimeError("Candidate contracts must define all preview states")
+    return inputs_by_state
+
+
+def validate_declarations(inputs_by_state, variables):
+    for fields in inputs_by_state.values():
+        for name, field in fields.items():
+            declared = variables[name]
+            kind = field["kind"]
+            if (
+                declared["valueType"] not in INPUT_TYPES.get(kind, ())
+                or field.get("period", int(YEAR)) != int(YEAR)
+                or (kind == "money" and declared["unit"] != "currency-USD")
+            ):
+                raise RuntimeError(f"Unexpected candidate contract input for {name}")
+            if kind == "select":
+                options = {option["value"] for option in field["options"]}
+                allowed = {value["value"] for value in declared["possibleValues"]}
+                if not options or not options <= allowed:
+                    raise RuntimeError(f"Unexpected candidate options for {name}")
+            elif kind != "boolean":
+                minimum = field.get("minimum", -SAFE_JSON_INTEGER)
+                maximum = field.get("maximum", SAFE_JSON_INTEGER)
+                if (
+                    type(minimum) not in (int, float)
+                    or type(maximum) not in (int, float)
+                    or not -SAFE_JSON_INTEGER <= minimum <= maximum <= SAFE_JSON_INTEGER
+                ):
+                    raise RuntimeError(f"Unexpected candidate bounds for {name}")
+
+
+def load_model(directory):
+    model_source = directory / "model-source"
+    provenance = json.loads((directory / "model-source-provenance.json").read_text())
+    file_hashes = verify_source(provenance, model_source)
+    contract_bytes = CONTRACTS.read_bytes()
+    inputs_by_state = contract_inputs(json.loads(contract_bytes))
     for package, key in (
         ("policyengine-core", "coreVersion"),
         ("spm-calculator", "spmVersion"),
     ):
         if importlib.metadata.version(package) != provenance[key]:
             raise RuntimeError(f"Unexpected installed version of {package}")
-    for path, evidence in provenance["overlayFiles"].items():
-        if (
-            hashlib.sha256((MODEL_SOURCE / path).read_bytes()).hexdigest()
-            != evidence["sha256"]
-        ):
-            raise RuntimeError(f"Candidate overlay has changed at {path}")
-
-    sys.path.insert(0, str(MODEL_SOURCE))
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(model_source))
     import policyengine_us
     from policyengine_us.system import system
     from policyengine_us.tools.geography.county_helpers import load_county_fips_dataset
 
     if (
         Path(policyengine_us.__file__).resolve()
-        != MODEL_SOURCE / "policyengine_us/__init__.py"
+        != model_source / "policyengine_us/__init__.py"
     ):
         raise RuntimeError("The interpreter did not load the isolated US model")
     counties = load_county_fips_dataset()
@@ -118,8 +173,9 @@ def load_model():
 
     addresses = {name: entity for name, (entity, _) in FIXED.items()}
     addresses["state_code"] = "household"
-    for inputs in STATE_INPUTS.values():
-        for name, (entity, *_) in inputs.items():
+    for inputs in inputs_by_state.values():
+        for name, field in inputs.items():
+            entity = field["entity"]
             if addresses.setdefault(name, entity) != entity:
                 raise RuntimeError(f"Conflicting entity declarations for {name}")
     for state_outputs in STATE_OUTPUTS.values():
@@ -130,6 +186,7 @@ def load_model():
 
     metadata = {
         **provenance,
+        "contractsSha256": sha256(contract_bytes),
         "year": int(YEAR),
         "variables": {},
         "sourceFileHashes": {},
@@ -140,10 +197,9 @@ def load_model():
         if variable.entity.key != entity or variable.definition_period != "year":
             raise RuntimeError(f"Unexpected model declaration for {name}")
         file = Path(inspect.getsourcefile(type(variable))).resolve()
-        relative = file.relative_to(MODEL_SOURCE / "policyengine_us").as_posix()
-        metadata["sourceFileHashes"][relative] = hashlib.sha256(
-            file.read_bytes()
-        ).hexdigest()
+        path = file.relative_to(model_source).as_posix()
+        relative = path.removeprefix("policyengine_us/")
+        metadata["sourceFileHashes"][relative] = file_hashes[path]
         metadata["variableSourceFiles"][name] = relative
         declaration = {
             "entity": variable.entity.key,
@@ -168,19 +224,33 @@ def load_model():
         metadata["sourceFileHashes"][path.removeprefix("policyengine_us/")] = entry[
             "sha256"
         ]
-    return PreviewModel(policyengine_us.Simulation, system, metadata, washington_names)
+    validate_declarations(inputs_by_state, metadata["variables"])
+    return PreviewModel(policyengine_us.Simulation, metadata, inputs_by_state)
 
 
 def same_type_and_value(value, expected):
     return type(value) is type(expected) and value == expected
 
 
+def valid_input(field, value):
+    kind = field["kind"]
+    if kind == "boolean":
+        return type(value) is bool
+    if kind == "select":
+        return type(value) is str and any(
+            value == option["value"] for option in field["options"]
+        )
+    numeric_types = (int,) if kind == "integer" else (int, float)
+    return type(value) in numeric_types and field.get(
+        "minimum", -SAFE_JSON_INTEGER
+    ) <= value <= field.get("maximum", SAFE_JSON_INTEGER)
+
+
 class PreviewModel:
-    def __init__(self, simulate, system, metadata, washington_names):
+    def __init__(self, simulate, metadata, inputs_by_state):
         self.simulate = simulate
-        self.system = system
         self.metadata = metadata
-        self.washington_names = washington_names
+        self.inputs_by_state = inputs_by_state
 
     def validate(self, payload):
         if (
@@ -220,7 +290,7 @@ class PreviewModel:
         if (
             state_entity != "household"
             or type(state) is not str
-            or state not in STATE_INPUTS
+            or state not in self.inputs_by_state
         ):
             raise InvalidHousehold(
                 "This preview serves only Minnesota, Rhode Island, Vermont and Washington"
@@ -229,11 +299,9 @@ class PreviewModel:
             sent_entity, value = facts.pop(name, (None, None))
             if sent_entity != entity or not same_type_and_value(value, expected):
                 raise InvalidHousehold(f"Unexpected single-filer value for {name}")
-        for name, specification in STATE_INPUTS[state].items():
+        for name, field in self.inputs_by_state[state].items():
             entity, value = facts.pop(name, (None, None))
-            if entity != specification[0] or not self.valid_input(
-                name, value, specification[1:]
-            ):
+            if entity != field["entity"] or not valid_input(field, value):
                 raise InvalidHousehold(f"Invalid or missing candidate input {name}")
         if (
             not facts
@@ -248,22 +316,6 @@ class PreviewModel:
             )
         return raw, STATE_OUTPUTS[state], list(facts)
 
-    def valid_input(self, name, value, limits):
-        declared = self.system.get_variable(name).value_type
-        if declared is bool:
-            return type(value) is bool
-        if name == "county_fips":
-            return type(value) is str and value in self.washington_names
-        if declared.__name__ == "Enum":
-            return type(value) is str and value in limits[0]
-        if declared is int:
-            return type(value) is int and limits[0] <= value <= limits[1]
-        return (
-            declared is float
-            and type(value) in (int, float)
-            and limits[0] <= value <= limits[1]
-        )
-
     def calculate(self, payload):
         household, types, outputs = self.validate(payload)
         simulation = self.simulate(situation=household)
@@ -276,6 +328,8 @@ class PreviewModel:
 
 
 class CandidateHandler(BaseHTTPRequestHandler):
+    timeout = 15
+
     def send_json(self, status, payload):
         body = json.dumps(payload, allow_nan=False).encode()
         self.send_response(status)
@@ -322,17 +376,27 @@ class CandidateHandler(BaseHTTPRequestHandler):
             return self.send_json(
                 415, {"status": "error", "message": "Expected plain JSON"}
             )
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            length = 0
-        if not 0 < length <= 16_384:
+        lengths = self.headers.get_all("Content-Length", [])
+        length = lengths[0] if len(lengths) == 1 else ""
+        if (
+            not length.isascii()
+            or not length.isdecimal()
+            or len(length) > 5
+            or not 0 < int(length) <= 16_384
+        ):
             return self.send_json(
                 400, {"status": "error", "message": "Invalid request size"}
             )
         try:
-            payload = json.loads(self.rfile.read(length))
+            body = self.rfile.read(int(length))
+            if len(body) != int(length):
+                raise InvalidHousehold("Incomplete request")
+            payload = json.loads(body)
             result = self.server.preview.calculate(payload)
+        except TimeoutError:
+            return self.send_json(
+                408, {"status": "error", "message": "Request timed out"}
+            )
         except (
             InvalidHousehold,
             ValueError,
@@ -353,8 +417,9 @@ def main():
     parser.add_argument("--port", type=int, default=3090)
     parser.add_argument("--metadata-only", action="store_true")
     args = parser.parse_args()
-    preview = load_model()
-    (DIRECTORY / "runtime-metadata.json").write_text(
+    directory = Path(os.environ["PROPERTY_TAX_CANDIDATE_DIR"]).resolve()
+    preview = load_model(directory)
+    (directory / "runtime-metadata.json").write_text(
         json.dumps(preview.metadata, indent=2, sort_keys=True, allow_nan=False) + "\n"
     )
     if not args.metadata_only:

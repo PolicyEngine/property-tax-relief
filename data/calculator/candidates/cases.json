@@ -251,7 +251,7 @@
     "sourceLocation": "King includes $60,000 in tier 1. Former RCW 84.36.381(6) exempts the greater of $60,000 or 60% of $200,000.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 1
       }
     ]
@@ -271,7 +271,7 @@
     "sourceLocation": "King moves to tier 2 at $60,001. Former RCW 84.36.381(5) places 35% of $160,000 between the $50,000 floor and $70,000 cap.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 2
       }
     ]
@@ -291,7 +291,7 @@
     "sourceLocation": "Former RCW 84.36.381(5) caps the tier 2 assessment exclusion at $70,000. Thirty-five percent of $300,000 exceeds it.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 2
       }
     ]
@@ -311,7 +311,7 @@
     "sourceLocation": "King moves to tier 3 above $72,000. Former RCW 84.36.381(5) and (6) provide this regular assessment exclusion only in tiers 1 and 2.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 3
       }
     ]
@@ -331,7 +331,7 @@
     "sourceLocation": "King's tier 3 limit is $84,000 for 2025. $84,001 is outside all three income tiers.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 0
       }
     ]
@@ -351,7 +351,7 @@
     "sourceLocation": "King's tier 3 limit is $84,000 for 2025. Income of $1,000,001 is outside all three income tiers.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 0
       }
     ]
@@ -371,7 +371,7 @@
     "sourceLocation": "Adams includes $41,000 in tier 3. This tier has no additional regular assessment exclusion.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 3
       }
     ]
@@ -391,7 +391,7 @@
     "sourceLocation": "Former RCW 84.36.381(2) requires age 61 by December 31 of the assessment year for this ordinary senior-owner route.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 0
       }
     ]
@@ -411,7 +411,7 @@
     "sourceLocation": "WAC 458-16A-120(3) subtracts allowable amounts without a zero floor. King tier 1 includes a reported $1 loss. The regular exemption is 60% of $200,000.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 1
       }
     ]
@@ -431,7 +431,7 @@
     "sourceLocation": "The senior owner route requires ownership and principal residence in the qualifying dwelling.",
     "expectedSupplemental": [
       {
-        "label": "Income tier",
+        "label": "Eligibility tier",
         "value": 0
       }
     ]

@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadCoverage, loadStates } from "./loadResearch";
 import { isComparisonProgram } from "./inventory";
 import { CALCULATOR_YEAR, type CalculatorProgram } from "./calculator";
 import metadataSnapshot from "../data/calculator/model-metadata.json";
+import type { StateProfile } from "./types";
 
 interface Contract extends Pick<
   CalculatorProgram,
@@ -19,7 +21,12 @@ interface Contract extends Pick<
   | "resultNote"
 > {
   year: number;
-  sourceEvidence: { packageVersion: string; file: string; sha256: string };
+  sourceEvidence: {
+    packageVersion: string;
+    file: string;
+    sha256: string;
+    dependencies?: { file: string; sha256: string }[];
+  };
   sources?: { title: string; url: string }[];
 }
 
@@ -146,35 +153,57 @@ function validateContracts<T extends Contract>(
 
 function addCandidatePrograms(
   programs: CalculatorProgram[],
-  stateCodes: Set<string>,
+  states: StateProfile[],
 ): CalculatorProgram[] {
   const directory = process.env.PROPERTY_TAX_CANDIDATE_DIR;
   if (!directory) return programs;
-  if (process.env.VERCEL)
+  if (process.env.VERCEL || process.env.NEXT_PUBLIC_BASE_PATH)
     throw new Error("The candidate calculator requires a local build");
 
   const metadata = JSON.parse(
     readFileSync(join(directory, "runtime-metadata.json"), "utf8"),
-  ) as CalculatorMetadata & { sourceFileHashes: Record<string, string> };
+  ) as CalculatorMetadata & {
+    contractsSha256: string;
+    sourceFileHashes: Record<string, string>;
+    variableSourceFiles: Record<string, string>;
+  };
+  const committedContracts = readFileSync(
+    join(process.cwd(), "data/calculator/candidates/contracts.json"),
+  );
+  if (
+    createHash("sha256").update(committedContracts).digest("hex") !==
+    metadata.contractsSha256
+  )
+    throw new Error("candidate-calculator-contract-mismatch");
   const contracts = validateContracts(
-    JSON.parse(
-      readFileSync(join(directory, "contracts.json"), "utf8"),
-    ) as (Contract & { name: string })[],
+    JSON.parse(committedContracts.toString("utf8")) as (Contract & {
+      name: string;
+    })[],
     metadata,
+  );
+  const inventory = new Map(
+    states.flatMap((state) =>
+      state.programs.map((program) => [program.id, program]),
+    ),
   );
   const byId = new Map(programs.map((program) => [program.id, program]));
   for (const contract of contracts) {
     const existing = byId.get(contract.id);
+    const evidence = contract.sourceEvidence;
     if (
       !contract.name.trim() ||
-      !stateCodes.has(contract.state) ||
       contract.year !== CALCULATOR_YEAR ||
       !contract.sources?.length ||
-      metadata.sourceFileHashes[contract.sourceEvidence.file] !==
-        contract.sourceEvidence.sha256 ||
-      (existing &&
-        (existing.state !== contract.state ||
-          existing.unavailableReason === null))
+      !contract.modelVariable ||
+      metadata.variableSourceFiles[contract.modelVariable] !== evidence.file ||
+      [evidence, ...(evidence.dependencies ?? [])].some(
+        ({ file, sha256 }) => metadata.sourceFileHashes[file] !== sha256,
+      ) ||
+      !inventory
+        .get(contract.id)
+        ?.modelVariables.includes(contract.modelVariable) ||
+      existing?.state !== contract.state ||
+      existing.unavailableReason === null
     )
       throw new Error("invalid-candidate-calculator-contract");
     const {
@@ -269,7 +298,5 @@ export function loadCalculatorPrograms({
       };
     }),
   );
-  return includeCandidates
-    ? addCandidatePrograms(programs, new Set(states.map(({ code }) => code)))
-    : programs;
+  return includeCandidates ? addCandidatePrograms(programs, states) : programs;
 }

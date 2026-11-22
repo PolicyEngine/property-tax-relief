@@ -36,14 +36,13 @@ The preview does not establish exhaustive coverage or national-calculator readin
 
 ### Local candidate model preview
 
-An optional loopback preview adds candidate calculations for Minnesota, Rhode Island, Vermont, and Washington. It checks the calculator contracts against the loaded PolicyEngine US declarations. Washington's result shows assessed value to the nearest dollar and includes the income tier.
+An optional loopback preview adds candidate calculations for Minnesota, Rhode Island, Vermont, and Washington. Both the app and the local service read the committed calculator contracts. Washington's result shows assessed value to the nearest dollar and includes the eligibility tier.
 
 Use a PolicyEngine US checkout containing the commits in `scripts/candidate_model/assemble_model.py` and its model environment with PolicyEngine Core 3.36.0 and SPM Calculator 1.1.0. From this repository, assemble the source and start the model service:
 
 ```sh
 export PROPERTY_TAX_CANDIDATE_DIR=/absolute/path/to/candidate-preview
 mkdir -p "$PROPERTY_TAX_CANDIDATE_DIR"
-cp data/calculator/candidates/contracts.json "$PROPERTY_TAX_CANDIDATE_DIR/"
 /path/to/model-venv/bin/python scripts/candidate_model/assemble_model.py /path/to/policyengine-us
 /path/to/model-venv/bin/python scripts/candidate_model/candidate_runtime.py
 ```

@@ -31,7 +31,7 @@
       "This estimate covers one Minnesota homeowner filing singly in 2025, with zero eligible personal property taxes."
     ],
     "resultLabel": "Real estate taxes allowed under Minnesota itemization",
-    "resultNote": "This is Schedule M1SA line 8. It is one part of Minnesota itemized deductions, before any limitation on total itemized deductions.",
+    "resultNote": "Schedule M1SA line 8 contributes this amount to Minnesota itemized deductions before any limit on total itemized deductions. The result measures the deduction itself.",
     "sourceEvidence": {
       "packageVersion": "2.145.3+preview.d1e89b3.a7d375c.c817a3f.af67c29",
       "file": "variables/gov/states/mn/tax/income/deductions/mn_property_tax_deduction.py",
@@ -230,7 +230,7 @@
   {
     "id": "wa-senior-disabled-exemption",
     "state": "WA",
-    "name": "Senior Citizen and Disabled Persons Property Tax Exemption",
+    "name": "Senior homeowner property tax exemption",
     "year": 2025,
     "modelVariable": "wa_pte_additional_regular_tax_exempt_assessed_value",
     "entity": "tax_unit",
@@ -435,14 +435,24 @@
       }
     ],
     "notes": [
-      "This preview covers one senior owner who is the sole occupant of an eligible principal home for the 2025 collection year."
+      "This preview covers one senior homeowner who owns and occupies the entire eligible principal home for the 2025 collection year. Contact the county assessor for the disability and disabled veteran eligibility routes."
     ],
     "resultLabel": "Assessed home value exempt from remaining regular levies",
-    "resultNote": "The amount is assessed value. Tier 3 can produce $0 here and still qualify for separate levy exemptions and a valuation freeze. Tier 0 means this household falls outside the modeled eligibility tiers.",
+    "resultNote": "The result shows exempt assessed value for the senior route. Tier 3 can yield $0 here while the household qualifies for separate levy exemptions and a valuation freeze. Tier 0 can reflect age, occupancy or income.",
     "sourceEvidence": {
       "packageVersion": "2.145.3+preview.d1e89b3.a7d375c.c817a3f.af67c29",
       "file": "variables/gov/states/wa/dor/property_tax_exemption/senior_disabled/wa_pte_additional_regular_tax_exempt_assessed_value.py",
-      "sha256": "09813e313097113ea6b31e2a90bb373378ca91ab3f6927df21da08103b2bc58d"
+      "sha256": "09813e313097113ea6b31e2a90bb373378ca91ab3f6927df21da08103b2bc58d",
+      "dependencies": [
+        {
+          "file": "variables/gov/states/wa/dor/property_tax_exemption/senior_disabled/wa_senior_disabled_property_tax_exemption.py",
+          "sha256": "ccd6b338c38a976f9f1d625009526b89c79376e8a3242683e95ed78e6c3d7c99"
+        },
+        {
+          "file": "variables/gov/states/wa/dor/property_tax_exemption/senior_disabled/income/wa_pte_reported_tier.py",
+          "sha256": "3c413d20f66f2448302c677e58bcaa2787fede31e363f706a14567d06e51b931"
+        }
+      ]
     },
     "sources": [
       {
@@ -470,7 +480,7 @@
       {
         "variable": "wa_pte_reported_tier",
         "entity": "tax_unit",
-        "label": "Income tier"
+        "label": "Eligibility tier"
       }
     ]
   }

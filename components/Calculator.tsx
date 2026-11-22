@@ -33,6 +33,7 @@ const dollars = new Intl.NumberFormat("en-US", {
 const wholeDollars = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 });
 
@@ -49,7 +50,7 @@ function scenarioSignature(
   ]);
 }
 
-function calculationError(error: unknown): string {
+function calculationError(error: unknown, candidate: boolean): string {
   const code = error instanceof Error ? error.message : "";
   if (code === "incomplete-inputs") {
     return "Complete each household field before calculating.";
@@ -61,15 +62,21 @@ function calculationError(error: unknown): string {
     return "This program does not yet support household calculations here.";
   }
   if (code === "rate-limit") {
+    if (candidate)
+      return "Wait one minute before running another local calculation.";
     return "People on the same network share a calculation limit. Wait at least one minute before calculating again.";
   }
   if (code === "timeout") {
     return "The calculation took too long. You can try again later.";
   }
   if (code === "service-unavailable") {
+    if (candidate)
+      return "The local PolicyEngine model could not calculate this scenario. Check the preview service and try again.";
     return "PolicyEngine cannot calculate this scenario right now. You can try again later.";
   }
   if (code === "network" || code === "network-error") {
+    if (candidate)
+      return "The calculator could not reach the local PolicyEngine model. Check the preview service and try again.";
     return "The calculator could not reach PolicyEngine. People on the same network share a calculation limit; check your connection and wait one minute before trying again.";
   }
   return "The calculation did not return a result. You can try again later.";
@@ -234,7 +241,9 @@ export function Calculator({ programs, states }: CalculatorProps) {
       setEstimate({ result, signature, programId: submittedProgramId });
     } catch (error) {
       if (controller.signal.aborted || requestNumber.current !== number) return;
-      setErrors([calculationError(error)]);
+      setErrors([
+        calculationError(error, selectedProgram.runtime === "candidate"),
+      ]);
     } finally {
       if (requestNumber.current === number) {
         requestRef.current = null;

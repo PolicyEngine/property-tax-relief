@@ -974,6 +974,21 @@
       "validated": false
     },
     {
+      "id": "mn-m1sa-real-estate-tax-deduction",
+      "state": "MN",
+      "variables": [
+        "mn_property_tax_deduction"
+      ],
+      "missingVariables": [
+        "mn_property_tax_deduction"
+      ],
+      "inputOnlyOrLaterFormula": [],
+      "variableDetails": {},
+      "status": "implementation-missing",
+      "canonicalVariables": [],
+      "validated": false
+    },
+    {
       "id": "mn-special-property-tax-refund",
       "state": "MN",
       "variables": [],
@@ -1997,9 +2012,12 @@
       "id": "wa-senior-disabled-exemption",
       "state": "WA",
       "variables": [
-        "wa_senior_disabled_property_tax_exemption"
+        "wa_senior_disabled_property_tax_exemption",
+        "wa_pte_additional_regular_tax_exempt_assessed_value"
       ],
-      "missingVariables": [],
+      "missingVariables": [
+        "wa_pte_additional_regular_tax_exempt_assessed_value"
+      ],
       "inputOnlyOrLaterFormula": [],
       "variableDetails": {
         "wa_senior_disabled_property_tax_exemption": {
