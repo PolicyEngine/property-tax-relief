@@ -30,7 +30,7 @@ The browser uses `@policyengine/api-client` to send entered scenarios to the web
 
 `data/calculator/model-metadata.json` records the PolicyEngine US version and variable metadata used to map inputs and outputs. Requests use the model that PolicyEngine serves at calculation time.
 
-The [validation receipt](data/calculator/validation-receipt.json) preserves each API response and its match to a [source-derived case](data/calculator/validation-cases.json). Rerun the live cases with `scripts/calculator_live_qa.ts`. The offline unit suite sends no live requests.
+The [validation receipt](data/calculator/validation-receipt.json) preserves 129 API responses and their matches to the [source-derived cases](data/calculator/validation-cases.json). All response bodies label the runtime as PolicyEngine US 2.2.2 and the PolicyEngine wrapper 6.20.0. The receipt records `runtimeModelVersion: null`, and the API requests use the version served at the time. Rerun the live cases with `scripts/calculator_live_qa.ts`. The offline unit suite sends no live requests.
 
 The preview does not establish exhaustive coverage or national-calculator readiness.
 

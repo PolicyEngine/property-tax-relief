@@ -664,6 +664,7 @@ async function calculatorCheck(page, options) {
     await page.screenshot({ path, fullPage: true });
   }
 
+  const program = page.getByLabel("Program", { exact: true });
   const state = page.getByLabel("State or District of Columbia", {
     exact: true,
   });
@@ -690,9 +691,11 @@ async function calculatorCheck(page, options) {
     diagnosticPhase = "TX state selection";
     await state.selectOption("TX");
     diagnosticPhase = "Program selector after TX";
-    await page
-      .getByLabel("Program", { exact: true })
-      .selectOption("tx-school-homestead");
+    await program.selectOption(
+      options.published
+        ? "tx-senior-disabled-homestead"
+        : "tx-school-homestead",
+    );
   } catch (error) {
     const diagnostic = {
       kind: "CALCULATOR_SELECTOR_FAILURE",
@@ -746,25 +749,36 @@ async function calculatorCheck(page, options) {
     page.off("requestfailed", onRequestFailed);
     page.off("response", onResponse);
   }
-  await page
-    .getByLabel("Appraised home value before exemptions", { exact: true })
-    .fill("300000");
   const calculate = page.getByRole("button", {
     name: "Calculate estimate",
     exact: true,
   });
-  await calculate.click();
+  if (!options.published) {
+    await page
+      .getByLabel("Appraised home value before exemptions", { exact: true })
+      .fill("300000");
+    await calculate.click();
+    await page
+      .getByText("$140,000.00", { exact: true })
+      .waitFor({ timeout: options.responseTimeoutMs });
+    await page
+      .getByText("Home value exempt from school district tax", { exact: true })
+      .waitFor();
+    await program.selectOption("tx-senior-disabled-homestead");
+  }
   await page
-    .getByText("$140,000.00", { exact: true })
-    .waitFor({ timeout: options.responseTimeoutMs });
-  await page
-    .getByText("Home value exempt from school district tax", { exact: true })
+    .getByRole("heading", { name: "Calculation unavailable", exact: true })
     .waitFor();
+  if (
+    await page
+      .getByRole("complementary", { name: "Model estimate", exact: true })
+      .getByText(/^\$[\d,]+(?:\.\d{2})?$/)
+      .count()
+  )
+    throw new Error("An unavailable Texas program must clear the estimate");
 
   await state.selectOption("IN");
-  await page
-    .getByLabel("Program", { exact: true })
-    .selectOption("in-renters-income-tax-deduction");
+  await program.selectOption("in-renters-income-tax-deduction");
   const rent = page.getByLabel("Qualified annual rent paid", { exact: true });
   await calculate.click();
   await page
@@ -811,9 +825,7 @@ async function calculatorCheck(page, options) {
     throw new Error("Calculator mobile layout overflows");
   await screenshotFromTop(options.mobileScreenshot);
   await state.selectOption("HI");
-  await page
-    .getByLabel("Program", { exact: true })
-    .selectOption("hi-low-income-household-renters-credit");
+  await program.selectOption("hi-low-income-household-renters-credit");
   await page
     .getByRole("heading", { name: "Calculation unavailable", exact: true })
     .waitFor();
@@ -950,9 +962,10 @@ try {
         "calculator-selector-diagnostic.png",
       ),
       responseTimeoutMs: calculatorResponseTimeoutMs,
+      published: Boolean(liveUrl),
     },
-    // Two response waits plus the ordinary navigation/assertion budget.
-    commandTimeoutMs + 2 * calculatorResponseTimeoutMs,
+    // The local builds also exercise the new Texas calculation.
+    commandTimeoutMs + (liveUrl ? 2 : 3) * calculatorResponseTimeoutMs,
   );
   const componentFixture = buildCalculatorFixture();
   const componentResult = runCode(calculatorDeferredCheck, {

@@ -881,7 +881,7 @@
           "label": "Assessed value before the homestead exemption",
           "entity": "person",
           "kind": "money",
-          "minimum": 100,
+          "minimum": 0,
           "description": "Enter the assessed value of the home from your 2025 property assessment. Use the value based on South Carolina’s 4% legal residence assessment ratio."
         }
       ],
@@ -2430,10 +2430,10 @@
       "notes": [
         "Use this estimate if you are a full-year Colorado resident filing singly who elected federal itemization for 2025.",
         "The estimate assumes wages are your only income, Schedule A includes only Colorado income taxes, qualifying real estate taxes and qualified mortgage interest, and you have no other income additions or subtractions.",
-        "Colorado adds back the state income tax included in your federal deduction using its worksheet. The estimate includes the remaining real estate tax deduction within the federal limit."
+        "Colorado’s worksheet allocates the capped federal deduction to real estate taxes before calculating the state income tax addback. In this scenario the PolicyEngine output for capped real estate taxes gives the same property-tax amount."
       ],
-      "resultLabel": "Real estate taxes in the federal deduction used by Colorado",
-      "resultNote": "Colorado starts with federal taxable income. The estimate shows the portion of the itemized deduction for real estate taxes that enters the federal taxable income calculation.",
+      "resultLabel": "Real estate tax deduction remaining after Colorado’s addback",
+      "resultNote": "The federal limit caps the real estate tax deduction. The estimate shows the amount that reduces Colorado taxable income for the itemizer described above.",
       "sources": [
         {
           "title": "2025 Colorado DR 0104 and DR 0104AD instructions",
