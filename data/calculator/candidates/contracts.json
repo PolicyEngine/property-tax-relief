@@ -66,6 +66,12 @@
         "maximum": 120
       },
       {
+        "variable": "claimed_as_dependent_on_another_return",
+        "label": "Did another taxpayer claim you as a dependent for 2025?",
+        "entity": "person",
+        "kind": "boolean"
+      },
+      {
         "variable": "ri_property_tax_household_income",
         "label": "2025 household income from RI-1040H line 32",
         "entity": "tax_unit",
@@ -107,6 +113,10 @@
       {
         "title": "2025 RI-1040H and instructions",
         "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/2025%201040H_w.pdf"
+      },
+      {
+        "title": "R.I. Gen. Laws § 44-33-3, claimant definition",
+        "url": "https://webserver.rilegislature.gov/Statutes/TITLE44/44-33/44-33-3.htm"
       }
     ]
   },
@@ -170,6 +180,13 @@
         "description": "Use your answer to RCC-146 line 3."
       },
       {
+        "variable": "claimable_as_dependent_on_another_return",
+        "label": "Could another taxpayer claim you as a dependent for 2025?",
+        "entity": "person",
+        "kind": "boolean",
+        "description": "Answer Yes if someone could claim you, even if they did not. Also answer Yes if someone claimed you."
+      },
+      {
         "variable": "vt_renter_credit_income",
         "label": "2025 countable income from RCC-146 line 14",
         "entity": "tax_unit",
@@ -199,10 +216,10 @@
     ],
     "notes": [
       "This preview covers a single adult renting an unsubsidized, unshared home in Addison or Chittenden County. It covers a taxable dwelling without business-use proration or another state’s homestead credit.",
-      "Positive estimates apply to renters who are eligible for their own personal exemption. The model also checks the actual dependent claim recorded on RCC-146."
+      "An actual dependent claim disqualifies the renter. If someone could claim you but did not, the model uses the county’s efficiency rent under the personal-exemption rule."
     ],
     "resultLabel": "Vermont renter credit",
-    "resultNote": "The model uses the county’s one-bedroom fair market rent and the reported rental months and income.",
+    "resultNote": "The model uses county fair market rent, rental months and income. It rounds the final estimate after prorating. The state workbook rounds the annual credit before prorating.",
     "sourceEvidence": {
       "packageVersion": "2.145.3+preview.d1e89b3.a7d375c.c817a3f.af67c29",
       "file": "variables/gov/states/vt/tax/income/credits/renter/vt_renter_credit.py",
@@ -216,6 +233,10 @@
       {
         "title": "32 V.S.A. § 6066(b) and (c)",
         "url": "https://legislature.vermont.gov/statutes/section/32/154/06066"
+      },
+      {
+        "title": "32 V.S.A. § 5811(21)(C), personal exemptions",
+        "url": "https://legislature.vermont.gov/statutes/section/32/151/05811"
       },
       {
         "title": "2025 Vermont renter credit amounts",
@@ -410,10 +431,10 @@
       },
       {
         "variable": "wa_pte_owner_occupant",
-        "label": "Did you own and occupy the entire eligible home throughout 2024?",
+        "label": "Did you own and occupy the entire eligible home as your principal residence when you filed?",
         "entity": "tax_unit",
         "kind": "boolean",
-        "description": "Use your ownership and principal residence facts for the assessment year."
+        "description": "For the ordinary 2024 assessment-year route, you must also have occupied it for more than six months in 2024."
       },
       {
         "variable": "wa_pte_reported_combined_disposable_income",
@@ -435,7 +456,7 @@
       }
     ],
     "notes": [
-      "This preview covers one senior homeowner who owns and occupies the entire eligible principal home for the 2025 collection year. Contact the county assessor for the disability and disabled veteran eligibility routes."
+      "This preview covers the ordinary senior route for one homeowner who owns and occupies the entire eligible principal home for the 2025 collection year. Special rules apply to transfers, qualifying absences, surviving spouses and domestic partners, disability, and disabled veterans."
     ],
     "resultLabel": "Assessed home value exempt from remaining regular levies",
     "resultNote": "The result shows exempt assessed value for the senior route. Tier 3 can yield $0 here while the household qualifies for separate levy exemptions and a valuation freeze. Tier 0 can reflect age, occupancy or income.",

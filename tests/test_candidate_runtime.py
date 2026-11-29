@@ -3,7 +3,11 @@
 import importlib
 import json
 from copy import deepcopy
+from functools import partial
+from http.client import HTTPConnection
+from http.server import HTTPServer
 from pathlib import Path
+from threading import Thread
 
 import pytest
 
@@ -42,6 +46,58 @@ def test_candidate_integer_inputs_reject_wrong_types_and_bounds(runtime, value):
     field = runtime.contract_inputs(contracts)["VT"]["vt_renter_credit_months_rented"]
     assert all(runtime.valid_input(field, valid) for valid in range(13))
     assert not runtime.valid_input(field, value)
+
+
+@pytest.mark.parametrize("model_error", [None, "request", "model"])
+def test_proxy_relays_model_identity_only_on_success(
+    runtime, monkeypatch, tmp_path, model_error
+):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    proxy_handler = importlib.import_module("serve_candidate_preview")
+
+    class Model:
+        def calculate(self, payload):
+            if model_error == "request":
+                raise runtime.InvalidHousehold("Invalid request")
+            if model_error == "model":
+                raise ValueError("Model failed")
+            return payload
+
+    with HTTPServer(("127.0.0.1", 0), runtime.CandidateHandler) as engine:
+        engine.preview = Model()
+        engine.metadata_hash = "a" * 64
+        handler = partial(
+            proxy_handler.CandidateExportHandler,
+            engine_port=engine.server_port,
+            directory=str(tmp_path),
+        )
+        with HTTPServer(("127.0.0.1", 0), handler) as proxy:
+            threads = [
+                Thread(target=server.handle_request, daemon=True)
+                for server in (engine, proxy)
+            ]
+            for thread in threads:
+                thread.start()
+            conn = HTTPConnection("127.0.0.1", proxy.server_port, timeout=5)
+            try:
+                conn.request(
+                    "POST",
+                    "/__candidate/api/household/calculate",
+                    b"{}",
+                    {"Content-Type": "application/json"},
+                )
+                reply = conn.getresponse()
+                assert (
+                    reply.status
+                    == {None: 200, "request": 400, "model": 500}[model_error]
+                )
+                expected_hash = engine.metadata_hash if model_error is None else None
+                assert reply.getheader("X-Candidate-Metadata-Sha256") == expected_hash
+                reply.read()
+            finally:
+                conn.close()
+                for thread in threads:
+                    thread.join(timeout=5)
 
 
 @pytest.mark.parametrize(

@@ -336,6 +336,8 @@ class CandidateHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if status == 200 and self.command == "POST":
+            self.send_header("X-Candidate-Metadata-Sha256", self.server.metadata_hash)
         self.end_headers()
         self.wfile.write(body)
 
@@ -392,7 +394,6 @@ class CandidateHandler(BaseHTTPRequestHandler):
             if len(body) != int(length):
                 raise InvalidHousehold("Incomplete request")
             payload = json.loads(body)
-            result = self.server.preview.calculate(payload)
         except TimeoutError:
             return self.send_json(
                 408, {"status": "error", "message": "Request timed out"}
@@ -403,6 +404,10 @@ class CandidateHandler(BaseHTTPRequestHandler):
             UnicodeDecodeError,
             RecursionError,
         ) as error:
+            return self.send_json(400, {"status": "error", "message": str(error)})
+        try:
+            result = self.server.preview.calculate(payload)
+        except InvalidHousehold as error:
             return self.send_json(400, {"status": "error", "message": str(error)})
         except Exception:
             LOGGER.exception("Candidate household calculation failed")
@@ -419,12 +424,14 @@ def main():
     args = parser.parse_args()
     directory = Path(os.environ["PROPERTY_TAX_CANDIDATE_DIR"]).resolve()
     preview = load_model(directory)
-    (directory / "runtime-metadata.json").write_text(
+    metadata_bytes = (
         json.dumps(preview.metadata, indent=2, sort_keys=True, allow_nan=False) + "\n"
-    )
+    ).encode()
+    (directory / "runtime-metadata.json").write_bytes(metadata_bytes)
     if not args.metadata_only:
         with HTTPServer(("127.0.0.1", args.port), CandidateHandler) as server:
             server.preview = preview
+            server.metadata_hash = sha256(metadata_bytes)
             print(
                 f"Candidate PolicyEngine model ready at http://127.0.0.1:{args.port}",
                 flush=True,

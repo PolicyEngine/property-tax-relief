@@ -63,6 +63,9 @@ class CandidateExportHandler(ExportHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
+        metadata_hash = reply.getheader("X-Candidate-Metadata-Sha256")
+        if metadata_hash and len(metadata_hash) == 64:
+            self.send_header("X-Candidate-Metadata-Sha256", metadata_hash)
         self.end_headers()
         self.wfile.write(payload)
 

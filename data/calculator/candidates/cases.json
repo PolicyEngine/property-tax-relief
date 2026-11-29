@@ -48,6 +48,7 @@
     "programId": "ri-property-tax-relief",
     "inputs": {
       "age": "65",
+      "claimed_as_dependent_on_another_return": "false",
       "ri_property_tax_household_income": "20000",
       "real_estate_taxes": "1400",
       "rent": "0"
@@ -57,10 +58,25 @@
     "sourceLocation": "Page 3 one-person rate is 6%. Page 1 lines 2–6 leave $1,400 minus $1,200, or $200."
   },
   {
+    "id": "ri-senior-owner-claimed-dependent",
+    "programId": "ri-property-tax-relief",
+    "inputs": {
+      "age": "65",
+      "claimed_as_dependent_on_another_return": "true",
+      "ri_property_tax_household_income": "20000",
+      "real_estate_taxes": "1400",
+      "rent": "0"
+    },
+    "expectedValue": 0,
+    "source": "https://webserver.rilegislature.gov/Statutes/TITLE44/44-33/44-33-3.htm",
+    "sourceLocation": "R.I. Gen. Laws § 44-33-3(1) excludes a person another taxpayer claims as a dependent."
+  },
+  {
     "id": "ri-senior-owner-qualifying-taxes-less-than-income-share",
     "programId": "ri-property-tax-relief",
     "inputs": {
       "age": "65",
+      "claimed_as_dependent_on_another_return": "false",
       "ri_property_tax_household_income": "20000",
       "real_estate_taxes": "1199",
       "rent": "0"
@@ -74,6 +90,7 @@
     "programId": "ri-property-tax-relief",
     "inputs": {
       "age": "65",
+      "claimed_as_dependent_on_another_return": "false",
       "ri_property_tax_household_income": "40730",
       "real_estate_taxes": "4000",
       "rent": "0"
@@ -87,6 +104,7 @@
     "programId": "ri-property-tax-relief",
     "inputs": {
       "age": "65",
+      "claimed_as_dependent_on_another_return": "false",
       "ri_property_tax_household_income": "40730.01",
       "real_estate_taxes": "4000",
       "rent": "0"
@@ -100,6 +118,7 @@
     "programId": "ri-property-tax-relief",
     "inputs": {
       "age": "65",
+      "claimed_as_dependent_on_another_return": "false",
       "ri_property_tax_household_income": "40731",
       "real_estate_taxes": "4000",
       "rent": "0"
@@ -116,6 +135,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "5",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -132,6 +152,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "6",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -148,6 +169,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "9",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -164,6 +186,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "6",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "38625",
       "rent": "6000",
       "housing_assistance": "0"
@@ -180,6 +203,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "12",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "33000",
       "rent": "6000",
       "housing_assistance": "0"
@@ -189,6 +213,23 @@
     "sourceLocation": "Use the Addison base $1,324 and its one-person limits $24,400 and $52,850. Calculator!G17 rounds the full-year amount at $33,000 income to $924."
   },
   {
+    "id": "vt-ordinary-renter-addison-round-after-proration",
+    "programId": "vt-renter-credit",
+    "inputs": {
+      "county": "ADDISON_COUNTY_VT",
+      "vt_renter_credit_domicile_status": "FULL_YEAR",
+      "vt_renter_credit_months_rented": "7",
+      "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
+      "vt_renter_credit_income": "30030",
+      "rent": "6000",
+      "housing_assistance": "0"
+    },
+    "expectedValue": 619,
+    "source": "https://legislature.vermont.gov/statutes/section/32/154/06066",
+    "sourceLocation": "The model applies § 6066(b)(1)(B) and (E), then rounds $619.49549 to $619. The state workbook rounds the annual credit first, then returns $619.50."
+  },
+  {
     "id": "vt-ordinary-renter-chittenden-full-year",
     "programId": "vt-renter-credit",
     "inputs": {
@@ -196,6 +237,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "12",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -205,6 +247,23 @@
     "sourceLocation": "Table 1 gives an annual $1,771 one-bedroom Chittenden amount at qualifying zero income."
   },
   {
+    "id": "vt-ordinary-renter-chittenden-claimable-unclaimed",
+    "programId": "vt-renter-credit",
+    "inputs": {
+      "county": "CHITTENDEN_COUNTY_VT",
+      "vt_renter_credit_domicile_status": "FULL_YEAR",
+      "vt_renter_credit_months_rented": "12",
+      "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "true",
+      "vt_renter_credit_income": "0",
+      "rent": "6000",
+      "housing_assistance": "0"
+    },
+    "expectedValue": 1656,
+    "source": "https://www.huduser.gov/portal/datasets/fmr/fmr2025/FY2025_FMR_Schedule.pdf#page=51",
+    "sourceLocation": "Sections 6066(b)(2) and 5811(21)(C) use zero exemptions for a claimable but unclaimed renter. The 2025 Chittenden efficiency rent is $1,380 a month, giving $1,656."
+  },
+  {
     "id": "vt-ordinary-renter-not-full-year-domicile",
     "programId": "vt-renter-credit",
     "inputs": {
@@ -212,6 +271,7 @@
       "vt_renter_credit_domicile_status": "NOT_FULL_YEAR",
       "vt_renter_credit_months_rented": "9",
       "claimed_as_dependent_on_another_return": "false",
+      "claimable_as_dependent_on_another_return": "false",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -228,6 +288,7 @@
       "vt_renter_credit_domicile_status": "FULL_YEAR",
       "vt_renter_credit_months_rented": "9",
       "claimed_as_dependent_on_another_return": "true",
+      "claimable_as_dependent_on_another_return": "true",
       "vt_renter_credit_income": "0",
       "rent": "6000",
       "housing_assistance": "0"
@@ -248,7 +309,7 @@
     },
     "expectedValue": 120000,
     "source": "https://dor.wa.gov/sites/default/files/2023-08/Income_ThreshTY24-26.pdf",
-    "sourceLocation": "King includes $60,000 in tier 1. Former RCW 84.36.381(6) exempts the greater of $60,000 or 60% of $200,000.",
+    "sourceLocation": "King includes $60,000 in tier 1. Former RCW 84.36.381(5)(b)(ii) exempts the greater of $60,000 or 60% of $200,000.",
     "expectedSupplemental": [
       {
         "label": "Eligibility tier",
@@ -268,7 +329,27 @@
     },
     "expectedValue": 56000,
     "source": "https://dor.wa.gov/sites/default/files/2023-08/Income_ThreshTY24-26.pdf",
-    "sourceLocation": "King moves to tier 2 at $60,001. Former RCW 84.36.381(5) places 35% of $160,000 between the $50,000 floor and $70,000 cap.",
+    "sourceLocation": "King moves to tier 2 at $60,001. Former RCW 84.36.381(5)(b)(i) places 35% of $160,000 between the $50,000 floor and $70,000 cap.",
+    "expectedSupplemental": [
+      {
+        "label": "Eligibility tier",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "id": "wa-reported-senior-owner-king-tier-two-half-dollar",
+    "programId": "wa-senior-disabled-exemption",
+    "inputs": {
+      "county_fips": "53033",
+      "wa_pte_assessment_year_age": "61",
+      "wa_pte_owner_occupant": "true",
+      "wa_pte_reported_combined_disposable_income": "60000.01",
+      "wa_pte_assessor_approved_value": "160010"
+    },
+    "expectedValue": 56003.5,
+    "source": "https://lawfilesext.leg.wa.gov/biennium/2023-24/Htm/Bills/Session%20Laws/House/1355-S.SL.htm",
+    "sourceLocation": "Under former RCW 84.36.381(5)(b)(i), 35% of $160,010 is $56,003.50. The local preview displays $56,004.",
     "expectedSupplemental": [
       {
         "label": "Eligibility tier",
@@ -288,7 +369,7 @@
     },
     "expectedValue": 70000,
     "source": "https://lawfilesext.leg.wa.gov/biennium/2023-24/Htm/Bills/Session%20Laws/House/1355-S.SL.htm",
-    "sourceLocation": "Former RCW 84.36.381(5) caps the tier 2 assessment exclusion at $70,000. Thirty-five percent of $300,000 exceeds it.",
+    "sourceLocation": "Former RCW 84.36.381(5)(b)(i) caps the tier 2 assessment exclusion at $70,000. Thirty-five percent of $300,000 exceeds it.",
     "expectedSupplemental": [
       {
         "label": "Eligibility tier",
@@ -308,7 +389,7 @@
     },
     "expectedValue": 0,
     "source": "https://dor.wa.gov/sites/default/files/2023-08/Income_ThreshTY24-26.pdf",
-    "sourceLocation": "King moves to tier 3 above $72,000. Former RCW 84.36.381(5) and (6) provide this regular assessment exclusion only in tiers 1 and 2.",
+    "sourceLocation": "King moves to tier 3 above $72,000. Former RCW 84.36.381(5)(b) provides this regular assessment exclusion only in tiers 1 and 2.",
     "expectedSupplemental": [
       {
         "label": "Eligibility tier",
@@ -388,7 +469,7 @@
     },
     "expectedValue": 0,
     "source": "https://lawfilesext.leg.wa.gov/biennium/2023-24/Htm/Bills/Session%20Laws/House/1355-S.SL.htm",
-    "sourceLocation": "Former RCW 84.36.381(2) requires age 61 by December 31 of the assessment year for this ordinary senior-owner route.",
+    "sourceLocation": "Former RCW 84.36.381(3)(a)(i) requires age 61 by December 31 of the assessment year for this ordinary senior-owner route.",
     "expectedSupplemental": [
       {
         "label": "Eligibility tier",

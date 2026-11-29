@@ -40,15 +40,6 @@ const identity = {
 assert.match(identity.countrySourceSha256, /^[a-f0-9]{64}$/);
 assert.equal(identity.contractsSha256, metadata.contractsSha256);
 
-async function verifyActiveModel() {
-  const reply = await fetch("http://127.0.0.1:3090/metadata", {
-    signal: AbortSignal.timeout(10_000),
-  });
-  assert(reply.ok, "Local model metadata request failed");
-  assert.deepEqual(await reply.json(), { status: "ok", result: metadata });
-}
-
-await verifyActiveModel();
 const programs = loadCalculatorPrograms({ includeCandidates: true }).filter(
   ({ runtime }) => runtime === "candidate",
 );
@@ -61,6 +52,16 @@ assert.deepEqual(
 
 const client = createPolicyEngineApiClient({
   baseUrl: "http://127.0.0.1:3085/__candidate",
+  fetch: async (input, init) => {
+    const reply = await fetch(input, init);
+    if (reply.ok)
+      assert.equal(
+        reply.headers.get("X-Candidate-Metadata-Sha256"),
+        identity.metadataSha256,
+        "The calculation came from a runtime with different metadata",
+      );
+    return reply;
+  },
 });
 const rows = [];
 for (const fixture of cases) {
@@ -94,7 +95,6 @@ for (const fixture of cases) {
     supplemental: result.supplemental,
   });
 }
-await verifyActiveModel();
 console.log(
   JSON.stringify(
     { evidence: "local-candidate", identity, cases: rows },
