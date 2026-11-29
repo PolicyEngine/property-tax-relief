@@ -135,3 +135,37 @@ def test_route_metadata_keeps_mechanisms_and_unknown_boundaries_distinct(canonic
         "live_api_version": False,
     }
     assert canonical["audit"]["calculator_coverage_added"] is False
+
+
+def test_itemization_chain_requires_provenance(canonical):
+    broken = copy.deepcopy(canonical)
+    itemization = next(
+        row["itemization_or_federal_base_route"]
+        for row in broken["jurisdictions"]
+        if row["itemization_or_federal_base_route"]["dependency_chain"]
+    )
+    itemization["source_refs"] = []
+    with pytest.raises(ValueError, match="requires itemization source references"):
+        load_builder().validate(broken)
+
+
+def test_montana_homeowner_credit_and_historical_rebate(canonical):
+    montana = next(row for row in canonical["jurisdictions"] if row["state"] == "MT")
+    homeowner = next(
+        route
+        for route in montana["property_tax_routes"]
+        if route["kind"] == "tax_credit"
+    )
+    billed = "mt_elderly_homeowner_or_renter_credit_property_tax_billed"
+    assert homeowner["dependency_chain"][:2] == ["real_estate_taxes", billed]
+    assert any(
+        source["path"].endswith(f"/{billed}.py")
+        and source["id"] in homeowner["source_refs"]
+        for source in canonical["sources"]
+    )
+    rebate = next(
+        route
+        for route in montana["property_tax_routes"]
+        if "mt_property_tax_rebate" in route["variables"]
+    )
+    assert rebate["kind"] == "historical_cash_rebate_inactive_in_2025"

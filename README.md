@@ -22,6 +22,8 @@ The source index in `data/housing-expense-model-routes.json` maps selected 2025 
 
 The index does not validate legal entitlement, household amounts, runtime behavior or the model version serving a live calculation. A missing route does not establish legal absence or a zero benefit. CSV rows retain these limits and the false validation flags alongside their source records; structured fields use nested JSON.
 
+Use a CSV parser for the 15-column source index. Its `source_records` cells exceed Excel’s 32,767-character worksheet limit. Use the JSON download to retain complete provenance when working with spreadsheets. The offline Methods page links to its companion files. A browser may open the local JSON directly.
+
 Check the canonical, public and offline JSON/CSV copies without importing a tax model:
 
 ```sh

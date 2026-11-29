@@ -113,6 +113,10 @@ export default function Methods() {
             limits and the false validation flags alongside their source
             records.
           </p>
+          <p>
+            Use a CSV parser for the source-index CSV. Its source records exceed
+            Excel’s cell limit. The JSON download preserves the full records.
+          </p>
           <ul>
             <li>
               <a

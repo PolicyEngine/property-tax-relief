@@ -600,13 +600,14 @@
             "az_deductions",
             "az_taxable_income"
           ],
-          "description": "Federal SALT deduction passes into Arizona itemization with a separate state cap.",
+          "description": "Federal SALT deduction passes into Arizona itemization unchanged by the separate state cap in 2025. The pinned source first applies a finite state cap in 2026.",
           "source_refs": [
             "src_0cfad85772e5",
             "src_11d8fb8975dc",
             "src_18e34155fe87",
             "src_3dce65bd93e3",
             "src_7ba778e5df83",
+            "src_93df0da6ce05",
             "src_d4d8be68c59b"
           ]
         },
@@ -2184,9 +2185,7 @@
             "taxable_income_deductions_if_itemizing",
             "taxable_income_deductions [tax_unit_itemizes]",
             "taxable_income",
-            "ia_taxable_income_consolidated [modifications]",
-            "ia_income_tax_consolidated",
-            "ia_income_tax_before_credits"
+            "ia_taxable_income_consolidated [modifications]"
           ],
           "description": "2025 source selector follows consolidated federal taxable-income inheritance, not legacy person-level itemized formulas.",
           "source_refs": [
@@ -2198,6 +2197,7 @@
             "src_7ba778e5df83",
             "src_9795316ca0c9",
             "src_a56f4861f562",
+            "src_ad82e428201c",
             "src_b25502f3e36b",
             "src_b4b7519e123f",
             "src_b9c0a1a4d650",
@@ -2213,7 +2213,10 @@
         "variables": [],
         "dependency_chain": [],
         "source_refs": [
-          "src_5d66d2023472"
+          "src_2fabc4e91933",
+          "src_5d66d2023472",
+          "src_b25502f3e36b",
+          "src_da23f9fc7e0c"
         ]
       },
       "source_refs": [
@@ -5121,11 +5124,11 @@
           ],
           "dependency_chain": [
             "real_estate_taxes",
-            "mt_elderly_homeowner_or_renter_credit_gross_rent",
+            "mt_elderly_homeowner_or_renter_credit_property_tax_billed",
             "mt_elderly_homeowner_or_renter_credit_pre_one_claimant",
             "mt_elderly_homeowner_or_renter_credit"
           ],
-          "description": "The mt_elderly_homeowner_or_renter_credit declaration depends on real_estate_taxes through the listed tax credit path. The index does not establish eligibility or a household amount.",
+          "description": "The credit directly uses claimant property tax billed. If the tax unit has no bill, the gross-rent formula can instead treat another household member’s property tax as rent.",
           "source_refs": [
             "src_0cfad85772e5",
             "src_23c53d8109c6",
@@ -5134,11 +5137,12 @@
             "src_952dc7001793",
             "src_a40e96cadc16",
             "src_bc0700d5c1e9",
+            "src_d555ca28b725",
             "src_f7e0d277c90d"
           ]
         },
         {
-          "kind": "standalone_cash_refund_context_not_income_tax_deduction",
+          "kind": "historical_cash_rebate_inactive_in_2025",
           "variables": [
             "mt_property_tax_rebate"
           ],
@@ -5149,7 +5153,7 @@
             "real_estate_taxes",
             "mt_property_tax_rebate"
           ],
-          "description": "The mt_property_tax_rebate declaration depends on real_estate_taxes through the listed separate cash refund path. The index does not establish eligibility or a household amount.",
+          "description": "This historical rebate uses real_estate_taxes, but its amount parameter is zero from tax year 2025 in the pinned source. The rebate offered in 2025 concerned tax year 2024.",
           "source_refs": [
             "src_0cfad85772e5",
             "src_2ca325897f36",
@@ -5209,7 +5213,7 @@
       ],
       "itemization_or_federal_base_route": {
         "kind": "federal_deduction_base_from_2024_plus_credit",
-        "description": "2025 uses mt_taxable_income_joint.formula_2024: federal AGI less federal taxable_income_deductions, with QBI/state adjustments. mt_federal_deductions.formula_2024 and mt_state_income_tax_itemized_add_back retain a federal itemized property-tax route. The elderly credit separately combines property_tax_billed and gross_rent, then selects one claimant. The source labels the property-tax rebate separately, outside the income tax.",
+        "description": "2025 uses mt_taxable_income_joint.formula_2024: federal AGI less federal taxable_income_deductions, with QBI/state adjustments. mt_federal_deductions.formula_2024 and mt_state_income_tax_itemized_add_back retain a federal itemized property-tax route. The elderly credit separately combines property_tax_billed and gross_rent, then selects one claimant. The separate historical property-tax rebate has a zero amount parameter for tax year 2025 in this source snapshot.",
         "variables": [
           "mt_taxable_income_joint"
         ],
@@ -5575,7 +5579,7 @@
             "real_estate_taxes",
             "nd_primary_residence_credit"
           ],
-          "description": "The nd_primary_residence_credit declaration depends on real_estate_taxes through the listed property-tax bill reduction path. The index does not establish eligibility or a household amount.",
+          "description": "The pinned formula caps the bill credit against gross real_estate_taxes. North Dakota’s 2025 law limits the credit to property tax remaining after other qualifying credits.",
           "source_refs": [
             "src_0cfad85772e5",
             "src_1b799c1e5333",
@@ -6753,6 +6757,7 @@
           "description": "Rent feeds the direct property-tax credit; this route does not deduct general rent expenses.",
           "source_refs": [
             "src_02356da9d08f",
+            "src_14630433757d",
             "src_480829064f30",
             "src_ab12251c1727"
           ]
@@ -6817,7 +6822,7 @@
           ],
           "input_dependencies": [
             "real_estate_taxes",
-            "state/federal itemization selector"
+            "state standard-versus-itemized comparison"
           ],
           "dependency_chain": [
             "real_estate_taxes",
@@ -6860,6 +6865,7 @@
           "source_refs": [
             "src_02356da9d08f",
             "src_0cfad85772e5",
+            "src_14630433757d",
             "src_ab12251c1727"
           ]
         }
@@ -6969,7 +6975,7 @@
         ]
       },
       "uncertainties": [
-        "Qualified rent and assessment-versus-market-value definitions require separate validation."
+        "The pinned credit formula compares assessed_property_value with the property-value limit and uses its rent input without making the IT-214 adjustments for included utilities, furnishings or board. New York’s 2025 IT-214 rules use current market value and adjusted rent."
       ]
     },
     {
@@ -7051,8 +7057,7 @@
           "dependency_chain": [
             "assessed_property_value",
             "oh_homestead_exemption",
-            "real_estate_taxes",
-            "oh_homestead_property_tax_reduction"
+            "oh_homestead_property_tax_reduction [also reads assessed_property_value and real_estate_taxes]"
           ],
           "description": "Separate property-bill reduction output. The inspected sources establish no automatic income-tax deduction link.",
           "source_refs": [
@@ -8062,14 +8067,14 @@
             "real_estate_taxes",
             "federal SALT/itemized path",
             "taxable_income",
-            "sc_additions/sc_state_tax_addback",
             "sc_taxable_income"
           ],
-          "description": "The 2025 source route inherits federal itemization before state adjustments. The SCIAD branch begins in 2026.",
+          "description": "The 2025 source route inherits federal itemization before state adjustments. A parallel path uses real_estate_taxes in sc_state_tax_addback, which feeds sc_additions. The SCIAD branch begins in 2026.",
           "source_refs": [
             "src_0cfad85772e5",
             "src_21bc48a302cb",
             "src_5d66d2023472",
+            "src_6122c447cd72",
             "src_9e7e59a8b93c",
             "src_de1567682c82"
           ]
@@ -8088,8 +8093,7 @@
           "dependency_chain": [
             "assessed_property_value",
             "sc_homestead_exemption",
-            "real_estate_taxes",
-            "sc_homestead_property_tax_reduction"
+            "sc_homestead_property_tax_reduction [also reads assessed_property_value and real_estate_taxes]"
           ],
           "description": "Separate property-bill reduction output.",
           "source_refs": [
@@ -8441,9 +8445,8 @@
             "eligibility"
           ],
           "dependency_chain": [
-            "assessed_property_value",
             "real_estate_taxes",
-            "tn_elderly_property_tax_relief"
+            "tn_elderly_property_tax_relief [also reads assessed_property_value]"
           ],
           "description": "The model computes a separate property-tax relief output. This audit establishes no income-tax-return claiming route.",
           "source_refs": [

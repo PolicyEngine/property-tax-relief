@@ -309,6 +309,10 @@ def validate(data):
             bool(itemization["description"].strip()), "Itemization description required"
         )
         references(itemization["source_refs"], row_refs)
+        require(
+            not itemization["dependency_chain"] or bool(itemization["source_refs"]),
+            "Asserted dependency chain requires itemization source references",
+        )
         references(row["effective_year_evidence"]["source_refs"], row_refs)
         require(
             row["effective_year_evidence"]["tax_year"] == 2025,
