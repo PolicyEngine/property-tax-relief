@@ -86,6 +86,42 @@
       "paymentMechanism": "cash-rebate"
     },
     {
+      "id": "mn-m1sa-real-estate-tax-deduction",
+      "name": "Real estate taxes in Minnesota itemized deductions",
+      "category": "deduction",
+      "scope": "statewide",
+      "tenures": ["owner"],
+      "refundable": null,
+      "paymentMechanism": "income-tax-deduction",
+      "ageRule": "No age restriction.",
+      "incomeDefinition": "Minnesota applies an income-based limit to total itemized deductions.",
+      "incomeLimits": "The limitation on total deductions applies above $238,950 on Form M1 line 1, or $119,475 for married filing separately.",
+      "maximumBenefit": "2025 Schedule M1SA line 8 allows up to $10,000 in combined real estate and personal property taxes, or $5,000 for married filing separately.",
+      "formulaSummary": "Add eligible real estate and personal property taxes and apply the filing-status cap.",
+      "application": "Claim on Schedule M1SA with the Minnesota income tax return.",
+      "eligibilityNotes": [
+        "Taxpayers can choose Minnesota itemized deductions even if they take the federal standard deduction."
+      ],
+      "interactions": [
+        "This component contributes to Minnesota itemized deductions before the income-based limitation."
+      ],
+      "programYear": "Tax year 2025.",
+      "rentProxy": null,
+      "sources": [
+        {
+          "title": "2025 Minnesota Schedule M1SA, lines 5–8 and 26",
+          "url": "https://www.revenue.state.mn.us/sites/default/files/2025-12/m1sa-25_0.pdf#page=1",
+          "kind": "form"
+        },
+        {
+          "title": "Minnesota Statutes § 290.0122, subdivision 3",
+          "url": "https://www.revisor.mn.gov/statutes/2025/cite/290.0122#stat.290.0122.3",
+          "kind": "statute"
+        }
+      ],
+      "modelVariables": ["mn_property_tax_deduction"]
+    },
+    {
       "id": "mn-special-property-tax-refund",
       "name": "Homestead Credit Refund — special",
       "category": "rebate",

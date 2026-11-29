@@ -30,6 +30,12 @@ const dollars = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 2,
 });
+const wholeDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
 
 function scenarioSignature(
   program: CalculatorProgram,
@@ -44,7 +50,7 @@ function scenarioSignature(
   ]);
 }
 
-function calculationError(error: unknown): string {
+function calculationError(error: unknown, candidate: boolean): string {
   const code = error instanceof Error ? error.message : "";
   if (code === "incomplete-inputs") {
     return "Complete each household field before calculating.";
@@ -56,15 +62,21 @@ function calculationError(error: unknown): string {
     return "This program does not yet support household calculations here.";
   }
   if (code === "rate-limit") {
+    if (candidate)
+      return "Wait one minute before running another local calculation.";
     return "People on the same network share a calculation limit. Wait at least one minute before calculating again.";
   }
   if (code === "timeout") {
     return "The calculation took too long. You can try again later.";
   }
   if (code === "service-unavailable") {
+    if (candidate)
+      return "The local PolicyEngine model could not calculate this scenario. Check the preview service and try again.";
     return "PolicyEngine cannot calculate this scenario right now. You can try again later.";
   }
   if (code === "network" || code === "network-error") {
+    if (candidate)
+      return "The calculator could not reach the local PolicyEngine model. Check the preview service and try again.";
     return "The calculator could not reach PolicyEngine. People on the same network share a calculation limit; check your connection and wait one minute before trying again.";
   }
   return "The calculation did not return a result. You can try again later.";
@@ -118,6 +130,14 @@ export function Calculator({ programs, states }: CalculatorProps) {
     ? scenarioSignature(selectedProgram, values)
     : "";
   const displayedEstimate = estimate?.programId === programId ? estimate : null;
+  const roundAssessedValue =
+    selectedProgram?.runtime === "candidate" &&
+    selectedProgram.kind === "assessed-value-exemption";
+  const displayedAmount = displayedEstimate
+    ? (roundAssessedValue ? wholeDollars : dollars).format(
+        displayedEstimate.result.value,
+      )
+    : "";
   const stale = Boolean(
     displayedEstimate && displayedEstimate.signature !== currentSignature,
   );
@@ -221,7 +241,9 @@ export function Calculator({ programs, states }: CalculatorProps) {
       setEstimate({ result, signature, programId: submittedProgramId });
     } catch (error) {
       if (controller.signal.aborted || requestNumber.current !== number) return;
-      setErrors([calculationError(error)]);
+      setErrors([
+        calculationError(error, selectedProgram.runtime === "candidate"),
+      ]);
     } finally {
       if (requestNumber.current === number) {
         requestRef.current = null;
@@ -271,7 +293,7 @@ export function Calculator({ programs, states }: CalculatorProps) {
                   placeholder="Choose a program"
                   options={statePrograms.map((program) => ({
                     value: program.id,
-                    label: `${program.name}${program.unavailableReason ? " — unavailable" : ""}`,
+                    label: `${program.name}${program.unavailableReason ? " — unavailable" : program.runtime === "candidate" ? " — candidate model" : ""}`,
                   }))}
                   className={styles.select}
                 />
@@ -368,7 +390,7 @@ export function Calculator({ programs, states }: CalculatorProps) {
                           inputMode={
                             input.kind === "money" ? "decimal" : "numeric"
                           }
-                          step="any"
+                          step={input.kind === "integer" ? 1 : "any"}
                           min={input.minimum}
                           max={input.maximum}
                           required
@@ -459,7 +481,7 @@ export function Calculator({ programs, states }: CalculatorProps) {
               : stale
                 ? "Inputs changed"
                 : displayedEstimate
-                  ? `Calculated: ${dollars.format(displayedEstimate.result.value)}`
+                  ? `Calculated: ${displayedAmount}`
                   : "No estimate yet"}
           </span>
         </div>
@@ -472,9 +494,7 @@ export function Calculator({ programs, states }: CalculatorProps) {
                   Previous estimate. Calculate again to use your current inputs.
                 </p>
               )}
-              <p className={styles.amount}>
-                {dollars.format(displayedEstimate.result.value)}
-              </p>
+              <p className={styles.amount}>{displayedAmount}</p>
               <p className={styles.resultLabel}>
                 {selectedProgram.resultLabel ??
                   (selectedProgram.kind === "deduction"
@@ -486,6 +506,18 @@ export function Calculator({ programs, states }: CalculatorProps) {
                         : "Credit amount")}
               </p>
               <p className={styles.programName}>{selectedProgram.name}</p>
+              {roundAssessedValue && (
+                <p className={styles.resultNote}>
+                  Assessed value shown to the nearest dollar.
+                </p>
+              )}
+              {displayedEstimate.result.supplemental?.map(
+                ({ label, value }) => (
+                  <p className={styles.resultNote} key={label}>
+                    <strong>{label}</strong> {value.toLocaleString("en-US")}
+                  </p>
+                ),
+              )}
               {selectedProgram.resultNote ? (
                 <p className={styles.resultNote}>
                   {selectedProgram.resultNote}
@@ -511,6 +543,12 @@ export function Calculator({ programs, states }: CalculatorProps) {
                     <dt>Model variable</dt>
                     <dd>{displayedEstimate.result.modelVariable}</dd>
                   </div>
+                  {selectedProgram.runtime === "candidate" && (
+                    <div>
+                      <dt>Model source</dt>
+                      <dd>Local candidate model</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Calculated</dt>
                     <dd>

@@ -39,7 +39,10 @@
           "kind": "agency"
         }
       ],
-      "modelVariables": ["wa_senior_disabled_property_tax_exemption"],
+      "modelVariables": [
+        "wa_senior_disabled_property_tax_exemption",
+        "wa_pte_additional_regular_tax_exempt_assessed_value"
+      ],
       "paymentMechanism": "taxable-property-value-exemption"
     },
     {

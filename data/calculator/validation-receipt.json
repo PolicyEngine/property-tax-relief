@@ -6,14 +6,14 @@
   "qualificationScope": "Source-qualified single-adult scenarios; validation covers only the listed cases.",
   "validationIdentity": {
     "contractsSha256": "89ebce0467bb71d56fc8ff92269a46a96bf273325a5de3621c1505aa079fffb9",
-    "adapterSha256": "97f30ce535510c279828c038e72bed2a92e4c856c3b753b0939ceb20deeeded3",
+    "adapterSha256": "131bcfd002411bfb0281649877a5fbc9fbcc05c7a57b6245ee3c5546626bca80",
     "casesSha256": "63157082c6f5c8a519f4f2fe24cb85b1573252795e7185740dabfb00447c237c",
     "metadataFileSha256": "b30b7b8c648d9311f90009b0468e546522149407763c1cb7c6403bc4fc13e55f",
     "harnessSha256": "704a7838755e2ac35e33fba41604b08240c4abba8c36dad6e49d6a47b190954c",
     "helperSha256": "77cbac21987fc49c7f82e4ee8a2f619ddad90ec0308daaec4de3644a03449678",
     "apiClientSha256": "dbf0856939219da0752788c3c13b42d0e98f8dea61560f1bae92ca5615678660"
   },
-  "manifestSha256": "61e3ebdb71a2d58a4a6b918abacc04171b4e1bccbd3805a0e5b2ba1dbda73acf",
+  "manifestSha256": "c4d6988ae1a817709291ebb164403ed6faa4e0922e89811d1557082562a64638",
   "runtimeModelVersion": null,
   "results": [
     {
