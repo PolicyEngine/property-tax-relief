@@ -111,6 +111,20 @@ describe("calculator source contracts", () => {
     }
   });
 
+  it("accepts a South Carolina assessment below $100", () => {
+    const program = loadCalculatorPrograms().find(
+      (item) => item.id === "sc-homestead-exemption",
+    )!;
+    const inputs = { age: "65", assessed_property_value: "80" };
+    expect(buildHousehold(program, inputs).people.claimant).toMatchObject({
+      age: { 2025: 65 },
+      assessed_property_value: { 2025: 80 },
+    });
+    expect(
+      validateInputs(program, { ...inputs, assessed_property_value: "-1" }),
+    ).toEqual(["assessed_property_value"]);
+  });
+
   it("records source-derived cases only for matching enabled contracts", () => {
     const cases = JSON.parse(
       readFileSync("data/calculator/validation-cases.json", "utf8"),
