@@ -133,6 +133,37 @@ async function servedCheck(page, options) {
     .waitFor();
 }
 
+async function downloadHousingRoutes(page, options) {
+  for (const extension of options.extensions) {
+    const downloadEvent = page.waitForEvent("download");
+    await page
+      .getByRole("link", {
+        name: `Housing-expense source index (${extension.toUpperCase()})`,
+        exact: true,
+      })
+      .click();
+    const download = await downloadEvent;
+    await download.saveAs(
+      `${options.directory}/${options.mode}-housing-expense-model-routes.${extension}`,
+    );
+  }
+}
+
+async function openOfflineHousingJson(page) {
+  const methods = page.url();
+  const index = new URL("housing-expense-model-routes.json", methods).href;
+  await Promise.all([
+    page.waitForURL(index),
+    page
+      .getByRole("link", {
+        name: "Housing-expense source index (JSON)",
+        exact: true,
+      })
+      .click(),
+  ]);
+  await page.goto(methods);
+}
+
 async function offlineLoad(page, options) {
   await page.context().setOffline(true);
   await page.goto(options.url);
@@ -235,6 +266,12 @@ try {
     basePath,
   });
   command("snapshot");
+  if (!liveUrl)
+    runCode(downloadHousingRoutes, {
+      directory: output,
+      mode: "served",
+      extensions: ["json", "csv"],
+    });
   runCode(offlineLoad, {
     url: pathToFileURL(resolve("artifacts/index.html")).href,
   });
@@ -245,6 +282,20 @@ try {
     report: pathToFileURL(resolve("artifacts/report.html")).href,
     methods: pathToFileURL(resolve("artifacts/methods.html")).href,
   });
+  runCode(openOfflineHousingJson);
+  runCode(downloadHousingRoutes, {
+    directory: output,
+    mode: "offline",
+    extensions: ["csv"],
+  });
+  const downloads = [["offline", "csv"]];
+  if (!liveUrl) downloads.push(["served", "json"], ["served", "csv"]);
+  for (const [mode, extension] of downloads) {
+    const filename = `housing-expense-model-routes.${extension}`;
+    const actual = readFileSync(resolve(output, `${mode}-${filename}`));
+    if (!actual.equals(readFileSync(resolve("public/data", filename))))
+      throw new Error(`${mode} download differs from ${filename}`);
+  }
   const states = JSON.parse(readFileSync("public/data/inventory.json", "utf8"));
   const actualCsv = readFileSync(
     resolve(output, "offline-inventory.csv"),
