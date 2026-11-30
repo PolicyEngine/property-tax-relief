@@ -12,8 +12,10 @@ import ast
 import importlib.metadata
 import io
 import json
+import re
 import subprocess
 import tarfile
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,12 +88,27 @@ def is_comparison_program(program: dict) -> bool:
     )
 
 
+def _formula_starts_by_2025(name: str) -> bool:
+    """Check the start date encoded in a formula method name."""
+    if name == "formula":
+        return True
+    match = re.fullmatch(r"formula_(\d{4})(?:_(\d{2}))?(?:_(\d{2}))?", name)
+    if match is None:
+        return False
+    year, month, day = match.groups()
+    try:
+        start = datetime.strptime(f"{year}-{month or '01'}-{day or '01'}", "%Y-%m-%d")
+    except ValueError:
+        return False
+    return start.date() <= date(2025, 1, 1)
+
+
 def source_variable_index(source: str, filename: str) -> dict[str, dict]:
     """Index declarations from one source file without executing its code."""
     result = {}
     try:
         tree = ast.parse(source)
-    except SyntaxError:
+    except (SyntaxError, UnicodeError, RecursionError):
         return result
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and any(
@@ -103,25 +120,28 @@ def source_variable_index(source: str, filename: str) -> dict[str, dict]:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
             ]
             formulas = [name for name in methods if name.startswith("formula")]
-            dated = [
-                int(name.split("_")[1])
-                for name in formulas
-                if name.startswith("formula_") and name.split("_")[1].isdigit()
-            ]
-            declarative = any(
-                isinstance(item, ast.Assign)
-                and any(
-                    isinstance(t, ast.Name) and t.id in {"adds", "subtracts"}
-                    for t in item.targets
+            aggregations = {"adds", "subtracts"}
+            declarative = (
+                any(name in aggregations for name in methods)
+                or any(
+                    isinstance(target, ast.Name) and target.id in aggregations
+                    for item in node.body
+                    if isinstance(item, ast.Assign)
+                    for target in item.targets
                 )
-                for item in node.body
-            ) or any(name in {"adds", "subtracts"} for name in methods)
+                or any(
+                    isinstance(item, ast.AnnAssign)
+                    and item.value is not None
+                    and isinstance(item.target, ast.Name)
+                    and item.target.id in aggregations
+                    for item in node.body
+                )
+            )
             result[node.name] = {
                 "file": filename,
                 "methods": formulas,
-                "computableIn2025": "formula" in formulas
-                or any(year <= 2025 for year in dated)
-                or declarative,
+                "computableIn2025": declarative
+                or any(_formula_starts_by_2025(name) for name in formulas),
             }
     return result
 
