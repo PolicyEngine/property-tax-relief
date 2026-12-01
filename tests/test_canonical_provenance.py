@@ -108,6 +108,10 @@ def test_requested_commit_can_differ_from_the_checkout_head(model_repo):
         ("value_type = float", False),
         ('adds = ["input"]', True),
         ('subtracts = ["input"]', True),
+        ("adds = None", False),
+        ("subtracts = None", False),
+        ("adds: list[str] | None = None", False),
+        ("subtracts: list[str] | None = None", False),
         ("def adds(entity, period):\n        raise AssertionError", True),
         ("def subtracts(entity, period):\n        raise AssertionError", True),
         ("formula = lambda entity, period: 0", False),
@@ -127,6 +131,10 @@ def test_requested_commit_can_differ_from_the_checkout_head(model_repo):
         "input-only",
         "adds-assignment",
         "subtracts-assignment",
+        "adds-none",
+        "subtracts-none",
+        "annotated-adds-none",
+        "annotated-subtracts-none",
         "adds-method",
         "subtracts-method",
         "formula-assignment-ignored",
@@ -171,6 +179,8 @@ def aggregation(draw):
                 (' = ["input"]', True),
                 (': list[str] = ["input"]', True),
                 (": list[str]", False),
+                (" = None", False),
+                (": list[str] | None = None", False),
             ]
         )
     )

@@ -121,22 +121,24 @@ def source_variable_index(source: str, filename: str) -> dict[str, dict]:
             ]
             formulas = [name for name in methods if name.startswith("formula")]
             aggregations = {"adds", "subtracts"}
-            declarative = (
-                any(name in aggregations for name in methods)
-                or any(
+            declarative = any(name in aggregations for name in methods)
+            for item in node.body:
+                if not isinstance(item, (ast.Assign, ast.AnnAssign)):
+                    continue
+                value = item.value
+                if value is None or (
+                    isinstance(value, ast.Constant) and value.value is None
+                ):
+                    continue
+                targets = (
+                    item.targets if isinstance(item, ast.Assign) else [item.target]
+                )
+                if any(
                     isinstance(target, ast.Name) and target.id in aggregations
-                    for item in node.body
-                    if isinstance(item, ast.Assign)
-                    for target in item.targets
-                )
-                or any(
-                    isinstance(item, ast.AnnAssign)
-                    and item.value is not None
-                    and isinstance(item.target, ast.Name)
-                    and item.target.id in aggregations
-                    for item in node.body
-                )
-            )
+                    for target in targets
+                ):
+                    declarative = True
+                    break
             result[node.name] = {
                 "file": filename,
                 "methods": formulas,
