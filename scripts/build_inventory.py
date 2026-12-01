@@ -114,35 +114,34 @@ def source_variable_index(source: str, filename: str) -> dict[str, dict]:
         if isinstance(node, ast.ClassDef) and any(
             isinstance(base, ast.Name) and base.id == "Variable" for base in node.bases
         ):
-            methods = [
-                item.name
-                for item in node.body
-                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
-            ]
-            formulas = [name for name in methods if name.startswith("formula")]
-            aggregations = {"adds", "subtracts"}
-            declarative = any(name in aggregations for name in methods)
+            formulas = []
+            aggregation_names = {"adds", "subtracts"}
+            aggregations = {}
             for item in node.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if item.name.startswith("formula"):
+                        formulas.append(item.name)
+                    elif item.name in aggregation_names:
+                        aggregations[item.name] = True
+                    continue
                 if not isinstance(item, (ast.Assign, ast.AnnAssign)):
                     continue
                 value = item.value
-                if value is None or (
-                    isinstance(value, ast.Constant) and value.value is None
-                ):
+                if value is None:
                     continue
                 targets = (
                     item.targets if isinstance(item, ast.Assign) else [item.target]
                 )
-                if any(
-                    isinstance(target, ast.Name) and target.id in aggregations
-                    for target in targets
-                ):
-                    declarative = True
-                    break
+                has_value = not (
+                    isinstance(value, ast.Constant) and value.value is None
+                )
+                for target in targets:
+                    if isinstance(target, ast.Name) and target.id in aggregation_names:
+                        aggregations[target.id] = has_value
             result[node.name] = {
                 "file": filename,
                 "methods": formulas,
-                "computableIn2025": declarative
+                "computableIn2025": any(aggregations.values())
                 or any(_formula_starts_by_2025(name) for name in formulas),
             }
     return result

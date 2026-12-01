@@ -112,6 +112,11 @@ def test_requested_commit_can_differ_from_the_checkout_head(model_repo):
         ("subtracts = None", False),
         ("adds: list[str] | None = None", False),
         ("subtracts: list[str] | None = None", False),
+        ('adds: list[str] = ["input"]\n    adds = None', False),
+        ('subtracts = ["input"]\n    subtracts: list[str] | None = None', False),
+        ('adds = None\n    adds: list[str] = ["input"]', True),
+        ('adds = ["input"]\n    adds: list[str]', True),
+        ('adds = ["input"]\n    subtracts = ["input"]\n    adds = None', True),
         ("def adds(entity, period):\n        raise AssertionError", True),
         ("def subtracts(entity, period):\n        raise AssertionError", True),
         ("formula = lambda entity, period: 0", False),
@@ -135,6 +140,11 @@ def test_requested_commit_can_differ_from_the_checkout_head(model_repo):
         "subtracts-none",
         "annotated-adds-none",
         "annotated-subtracts-none",
+        "plain-reset",
+        "annotated-reset",
+        "assignment-after-reset",
+        "annotation-after-assignment",
+        "reset-preserves-other-aggregation",
         "adds-method",
         "subtracts-method",
         "formula-assignment-ignored",
@@ -167,7 +177,7 @@ def dated_formula(draw):
     day = draw(st.integers(1, 28)) if precision == 3 else 1
     parts = (f"{year:04d}", f"{month:02d}", f"{day:02d}")
     name = "_".join(("formula", *parts[:precision]))
-    return f"def {name}(self): pass", (year, month, day) <= (2025, 1, 1)
+    return f"def {name}(self): pass", None, (year, month, day) <= (2025, 1, 1)
 
 
 @st.composite
@@ -179,12 +189,14 @@ def aggregation(draw):
                 (' = ["input"]', True),
                 (': list[str] = ["input"]', True),
                 (": list[str]", False),
+                (" = []", True),
+                (': str = ""', True),
                 (" = None", False),
                 (": list[str] | None = None", False),
             ]
         )
     )
-    return name + suffix, computable
+    return name + suffix, name if "=" in suffix else None, computable
 
 
 @given(
@@ -197,36 +209,41 @@ def aggregation(draw):
             aggregation(),
             st.sampled_from(
                 [
-                    ("def formula(self): pass", True),
-                    ("def formula_2025_02_30(self): pass", False),
-                    ("def formula_2025_helper(self): pass", False),
-                    ("def formula_25(self): pass", False),
-                    ("def formula_٢٠٢٥(self): pass", True),
-                    ("def formula_፩(self): pass", False),
-                    ("formula = lambda self: 0", False),
-                    ("value_type = float", False),
+                    ("def formula(self): pass", None, True),
+                    ("def formula_2025_02_30(self): pass", None, False),
+                    ("def formula_2025_helper(self): pass", None, False),
+                    ("def formula_25(self): pass", None, False),
+                    ("def formula_٢٠٢٥(self): pass", None, True),
+                    ("def formula_፩(self): pass", None, False),
+                    ("formula = lambda self: 0", None, False),
+                    ("value_type = float", None, False),
                 ]
             ),
         ),
         max_size=8,
     ),
 )
-@example(base="Variable", body=[("def formula_2025_01_02(self): pass", False)])
-@example(base="Variable", body=[("def formula_2025_01_01(self): pass", True)])
-@example(base="Variable", body=[("def formula_2025_02(self): pass", False)])
-@example(base="Variable", body=[('adds: list[str] = ["input"]', True)])
-@example(base="Variable", body=[("def formula_" + "9" * 5000 + "(self): pass", False)])
+@example(base="Variable", body=[("def formula_2025_01_02(self): pass", None, False)])
+@example(base="Variable", body=[("def formula_2025_01_01(self): pass", None, True)])
+@example(base="Variable", body=[("def formula_2025_02(self): pass", None, False)])
+@example(base="Variable", body=[('adds: list[str] = ["input"]', "adds", True)])
+@example(
+    base="Variable", body=[("def formula_" + "9" * 5000 + "(self): pass", None, False)]
+)
 def test_source_index_declaration_rule(base, body):
     source = f"class credit({base}):\n    pass\n"
-    source += "".join(f"    {line}\n" for line, _ in body)
+    source += "".join(f"    {line}\n" for line, _, _ in body)
     index = BUILD.source_variable_index(source, "fixture.py")
 
     if base in ("Variable", "Mixin, Variable"):
         assert set(index) == {"credit"}
         assert index["credit"]["file"] == "fixture.py"
-        assert index["credit"]["computableIn2025"] is any(
-            expected for _, expected in body
-        )
+        final_aggregations = {
+            target: expected for _, target, expected in body if target is not None
+        }
+        has_formula = any(expected for _, target, expected in body if target is None)
+        expected = has_formula or any(final_aggregations.values())
+        assert index["credit"]["computableIn2025"] is expected
     else:
         assert index == {}
 
