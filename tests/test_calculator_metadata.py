@@ -17,8 +17,7 @@ BUILD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILD)
 
 VARIABLES_ADDRESS = (
-    "https://www.policyengine.org/api/metadata/v2/model-catalog/variables"
-    "?country_id=us"
+    "https://www.policyengine.org/api/metadata/v2/model-catalog/variables?country_id=us"
 )
 
 
@@ -222,9 +221,7 @@ def test_main_refuses_a_catalog_before_format_2(
     assert snapshot_path.read_bytes() == before
 
 
-def test_main_refuses_another_model_version(
-    tmp_path, scratch_root, committed_snapshot
-):
+def test_main_refuses_another_model_version(tmp_path, scratch_root, committed_snapshot):
     metadata_path, variables_path = saved_answers(
         tmp_path, committed_snapshot, model_version="9.9.9"
     )
