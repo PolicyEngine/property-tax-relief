@@ -48,12 +48,16 @@ def catalog_variable(name, **fields):
 
 
 def catalog_variable_from_snapshot(entry):
-    """The catalog variable whose snapshot entry is ``entry``."""
+    """The catalog variable whose snapshot entry is ``entry``.
+
+    As in API v2's catalog, a variable with a list of choices has the data
+    type ``str``: .py publishes an enum variable's values as text.
+    """
     choices = entry.get("possibleValues")
     return catalog_variable(
         entry["name"],
         entity=entry["entity"],
-        data_type=entry["valueType"],
+        data_type="str" if choices is not None else entry["valueType"],
         possible_values=(
             None if choices is None else [choice["value"] for choice in choices]
         ),
@@ -65,10 +69,14 @@ def catalog_variable_from_snapshot(entry):
 
 
 def write_answer(directory, file_name, result):
-    """Save an answer the way the website sends it, and return its path."""
+    """Save an answer the way the website sends it, and return its path.
+
+    The saved text is indented, so a hash of the answer read and written again
+    as compact JSON would differ from the hash of the saved bytes.
+    """
     answer_path = directory / file_name
     answer_path.write_text(
-        json.dumps({"status": "ok", "message": None, "result": result})
+        json.dumps({"status": "ok", "message": None, "result": result}, indent=2)
     )
     return answer_path
 
@@ -131,7 +139,7 @@ def test_snapshot_variable_gives_catalog_fields_the_snapshot_names():
     list_of_choices = catalog_variable(
         "filing_status",
         entity="tax_unit",
-        data_type="Enum",
+        data_type="str",
         possible_values=["SINGLE", "JOINT"],
         enum_values=choices,
         default_value="SINGLE",
@@ -164,18 +172,17 @@ def test_snapshot_variable_gives_catalog_fields_the_snapshot_names():
     }
 
 
-def test_snapshot_variable_names_a_variable_with_choices_enum():
+def test_snapshot_variable_keeps_only_the_value_and_label_of_each_choice():
     variable = catalog_variable(
         "state_code",
         entity="household",
         data_type="str",
         possible_values=["AL"],
-        enum_values=[{"value": "AL", "label": "AL"}],
+        enum_values=[{"value": "AL", "label": "AL", "description": "Alabama"}],
     )
 
     entry = BUILD.snapshot_variable(variable)
 
-    assert entry["valueType"] == "Enum"
     assert entry["possibleValues"] == [{"value": "AL", "label": "AL"}]
 
 
@@ -189,17 +196,24 @@ def test_main_rebuilds_the_committed_snapshot_from_the_catalog(
         root=scratch_root,
     )
 
-    rebuilt = json.loads(
-        (scratch_root / "data/calculator/model-metadata.json").read_text()
+    expected = dict(committed_snapshot)
+    expected.update(
+        source=VARIABLES_ADDRESS,
+        checkedAt="2026-12-22T00:00:00Z",
+        sourceSha256=hashlib.sha256(variables_path.read_bytes()).hexdigest(),
     )
-    assert rebuilt == {
-        "source": VARIABLES_ADDRESS,
-        "checkedAt": "2026-12-22T00:00:00Z",
-        "modelVersion": committed_snapshot["modelVersion"],
-        "sourceSha256": hashlib.sha256(variables_path.read_bytes()).hexdigest(),
-        "variables": committed_snapshot["variables"],
-    }
-    assert list(rebuilt["variables"]) == sorted(committed_snapshot["variables"])
+    rebuilt_text = (scratch_root / "data/calculator/model-metadata.json").read_text()
+    # The same text, so field order and layout match the committed snapshot.
+    assert rebuilt_text == json.dumps(expected, indent=2) + "\n"
+
+
+def test_main_names_its_arguments_when_given_too_few(
+    tmp_path, scratch_root, committed_snapshot
+):
+    metadata_path, _ = saved_answers(tmp_path, committed_snapshot)
+
+    with pytest.raises(SystemExit, match="usage"):
+        BUILD.main([str(metadata_path)], root=scratch_root)
 
 
 @pytest.mark.parametrize("catalog_format", [None, 1])
