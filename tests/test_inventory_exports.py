@@ -206,3 +206,23 @@ def test_csv_preserves_program_eligibility_and_interactions():
     idaho_program = next(p for p in programs if p["id"] == idaho["program_id"])
     for condition in idaho_program["eligibilityNotes"][1:3]:
         assert condition in idaho["eligibility_notes"]
+
+
+def test_idaho_reduction_export_explains_value_limit_and_veteran_exceptions():
+    with (ROOT / "public/data/inventory.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as inventory:
+        notes = next(
+            row["eligibility_notes"]
+            for row in csv.DictReader(inventory)
+            if row["program_id"] == "id-property-tax-reduction"
+        )
+    assert (
+        "the greater of $400,000 or 200% of their county's median assessment" in notes
+    )
+    assert "are referred to the property-tax deferral program instead" in notes
+    assert (
+        "This value limit does not apply to veterans with a U.S. Department of "
+        "Veterans Affairs (VA)-certified 100% service-connected disability rating, "
+        "or an individual-unemployability rating compensated at the 100% rate."
+    ) in notes
